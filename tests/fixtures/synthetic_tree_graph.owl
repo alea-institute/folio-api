@@ -60,4 +60,13 @@
     <rdfs:label>Other child</rdfs:label>
     <rdfs:subPropertyOf rdf:resource="https://example.invalid/topology/property-left"/>
   </owl:ObjectProperty>
+  <owl:ObjectProperty rdf:about="https://example.invalid/topology/property-mixed">
+    <rdfs:label>Visibility probe with mixed ancestry</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="https://example.invalid/topology/property-pruned"/>
+    <rdfs:subPropertyOf rdf:resource="https://example.invalid/topology/property-hidden-child"/>
+  </owl:ObjectProperty>
+  <owl:ObjectProperty rdf:about="https://example.invalid/topology/property-visible-neighbor">
+    <rdfs:label>Visible neighbor for visibility probe</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="https://example.invalid/topology/property-pruned"/>
+  </owl:ObjectProperty>
 </rdf:RDF>
