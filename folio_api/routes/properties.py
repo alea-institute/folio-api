@@ -76,10 +76,11 @@ def _is_in_hidden_branch(folio: FOLIO, prop: OWLObjectProperty, hidden_roots=HID
         return False
     if prop.iri in hidden_roots:
         return True
-    visited = set()
-    current = prop
-    while current and current.sub_property_of:
-        for parent_iri in current.sub_property_of:
+    visited = {prop.iri}
+    pending = [prop]
+    while pending:
+        current = pending.pop()
+        for parent_iri in current.sub_property_of or ():
             if parent_iri == OWL_TOP_OBJECT_PROPERTY or parent_iri in visited:
                 continue
             if parent_iri in hidden_roots:
@@ -87,10 +88,7 @@ def _is_in_hidden_branch(folio: FOLIO, prop: OWLObjectProperty, hidden_roots=HID
             visited.add(parent_iri)
             parent = folio.get_property(parent_iri)
             if parent:
-                current = parent
-                break
-        else:
-            break
+                pending.append(parent)
     return False
 
 

@@ -31,10 +31,19 @@ def iri(kind, name):
 
 
 @pytest_asyncio.fixture
-async def topology_client(monkeypatch):
+async def topology_client(monkeypatch, request):
     owl = OWL_FIXTURE.read_text(encoding="utf-8")
     monkeypatch.setattr(FOLIO, "load_owl", staticmethod(lambda **_: owl))
     folio = FOLIO(use_cache=False)
+    if hasattr(request, "param"):
+        parent_names, cyclic = request.param
+        mixed = folio.get_property(iri("property", "mixed"))
+        # RDF statement order does not define the order seen by the route.
+        mixed.sub_property_of = [iri("property", name) for name in parent_names]
+        if cyclic:
+            left = folio.get_property(iri("property", "left"))
+            left.sub_property_of.insert(0, iri("property", "pruned"))
+
     entry = OntologyEntry(
         key="folio",
         folio=folio,
@@ -169,6 +178,29 @@ async def test_search_tree_prunes_siblings_and_counts_unshown_roots(
         is_match = node_id in match_iris
         assert node["is_match"] is is_match
         assert node["match_field"] == ("label" if is_match else None)
+
+
+@pytest.mark.parametrize(
+    "topology_client",
+    [
+        pytest.param((("pruned", "hidden-child"), False), id="visible-parent-first"),
+        pytest.param((("hidden-child", "pruned"), False), id="hidden-branch-first"),
+        pytest.param((("pruned", "hidden-child"), True), id="cycle-in-visible-branch"),
+    ],
+    indirect=True,
+)
+async def test_property_search_excludes_matches_with_any_hidden_ancestor(topology_client):
+    visible = iri("property", "visible-neighbor")
+    mixed = iri("property", "mixed")
+    response = await topology_client.get(
+        "/properties/tree/search", params={"query": "visibility probe"}
+    )
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert [match["iri"] for match in body["matches"]] == [visible]
+    assert body["tree"]["nodes"][visible]["is_match"] is True
+    assert mixed not in body["tree"]["nodes"]
 
 
 async def test_property_tree_lists_visible_roots_and_sorts_children(topology_client):
