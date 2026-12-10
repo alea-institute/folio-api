@@ -14,8 +14,8 @@ Safety rules:
     storage, as do ``Vary: *`` and Vary fields absent from the key.
   * The key is (Host, path, raw query string, canon load state), so a
     response rendered while Canon was still loading is never served after.
-  * LRU bounded by total body bytes; bodies over ``max_entry_bytes`` are not
-    stored. ``max_bytes = 0`` disables the cache.
+  * LRU bounded by entry count and total body bytes. Bodies over
+    ``max_entry_bytes`` are not stored. ``max_bytes = 0`` disables the cache.
   * Pure ASGI (no ``BaseHTTPMiddleware``), registered innermost so rate
     limiting and CORS still apply to cache hits; it is single-threaded on
     the event loop, so no locking is needed.
@@ -41,6 +41,7 @@ CACHED_PREFIXES: tuple[str, ...] = (
 
 DEFAULT_MAX_BYTES = 64 * 1024 * 1024
 DEFAULT_MAX_ENTRY_BYTES = 8 * 1024 * 1024
+DEFAULT_MAX_ENTRIES = 1024
 _NO_STORAGE_DIRECTIVES = frozenset({"private", "no-store", "no-cache"})
 
 # (status, headers, body, debug message or None)
@@ -72,10 +73,13 @@ class ResponseCacheMiddleware:
         max_bytes: int = DEFAULT_MAX_BYTES,
         max_entry_bytes: int = DEFAULT_MAX_ENTRY_BYTES,
         prefixes: tuple[str, ...] = CACHED_PREFIXES,
+        *,
+        max_entries: int = DEFAULT_MAX_ENTRIES,
     ) -> None:
         self.app = app
         self.max_bytes = max_bytes
         self.max_entry_bytes = min(max_entry_bytes, max_bytes)
+        self.max_entries = max_entries
         self.prefixes = prefixes
         self._entries: "OrderedDict[tuple, _Entry]" = OrderedDict()
         self._bytes = 0
@@ -152,6 +156,8 @@ class ResponseCacheMiddleware:
             self._bytes -= len(old[2])
         self._entries[key] = (status, headers, body, debug)
         self._bytes += len(body)
-        while self._bytes > self.max_bytes and self._entries:
+        while self._entries and (
+            self._bytes > self.max_bytes or len(self._entries) > self.max_entries
+        ):
             _, (_, _, evicted, _) = self._entries.popitem(last=False)
             self._bytes -= len(evicted)
