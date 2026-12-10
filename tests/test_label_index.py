@@ -1,4 +1,4 @@
-"""The precomputed label index must reproduce the routes' former inline scans exactly."""
+"""Compare precomputed label matching with direct per-field checks."""
 
 import random
 import time
@@ -9,12 +9,11 @@ from folio_api.label_index import field_matches, get_label_index
 
 
 def _reference_classes(folio, query, exclude):
-    """The loop formerly inlined in /search/prefix and /taxonomy/tree/search."""
     seen = set(exclude)
     out = []
     query_lower, query_title = query.lower(), query.title()
     for owl_class in folio.classes:
-        if owl_class.iri in seen or not owl_class.label:
+        if owl_class.iri in seen:
             continue
         if field_matches(owl_class, query, query_lower, query_title):
             seen.add(owl_class.iri)
