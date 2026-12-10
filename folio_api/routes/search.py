@@ -169,24 +169,21 @@ async def search_prefix(
                 seen_iris.add(owl_class.iri)
                 prefix_results.append(owl_class)
 
-    # Substring matches in label / alternative labels / preferred label for
-    # classes (then properties), via the precomputed index; same predicate
-    # as the former inline scans, which cost ~60k str.lower() per request.
-    label_index = get_label_index(folio)
-    label_results = label_index.classes.matches(query, exclude=seen_iris)
-
-    # Combine results, with prefix matches first
-    results = prefix_results + label_results
-
-    # Also search properties
-    property_results = label_index.properties.matches(query)
-
+    # Prefix matches take priority over the indexed substring matches.
+    remaining = None
     if limit is not None:
-        results = results[:limit]
-        property_results = property_results[:limit]
+        prefix_results = prefix_results[:limit]
+        remaining = limit - len(prefix_results)
+
+    label_index = get_label_index(folio)
+    if remaining is None or remaining > 0:
+        prefix_results.extend(
+            label_index.classes.matches(query, exclude=seen_iris, limit=remaining)
+        )
+    property_results = label_index.properties.matches(query, limit=limit)
 
     # Return 200 OK with results (empty array if no matches)
-    return OWLClassList(classes=results, properties=property_results)
+    return OWLClassList(classes=prefix_results, properties=property_results)
 
 
 @router.get(

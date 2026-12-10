@@ -1,8 +1,8 @@
 """Precomputed label haystacks for the substring scans in the search routes.
 
-``/search/prefix`` and ``/taxonomy/tree/search`` both scan every class (and
-``/search/prefix`` every property) for a case-insensitive substring match in
-its label, alternative labels and preferred label. Done naively that is
+``/search/prefix`` and ``/taxonomy/tree/search`` scan classes (and
+``/search/prefix`` also scans properties) for a case-insensitive substring
+match in their label, alternative labels and preferred label. Done naively that is
 ~60k ``str.lower()`` calls per request on the event loop (~20 ms locally,
 ~100 ms on the production t4g). This module lowers each label once per
 ontology instance and joins the fields, so a request costs one to three
@@ -71,13 +71,15 @@ class _Haystacks(Generic[T]):
                 )
             )
 
-    def matches(self, query: str, exclude: Optional[set] = None) -> list[T]:
+    def matches(
+        self, query: str, exclude: Optional[set] = None, *, limit: Optional[int] = None
+    ) -> list[T]:
         """Entities whose label fields contain ``query`` (route semantics), in index order.
 
         With ``exclude`` (the routes' ``seen_iris``), IRIs already in it are
         skipped and each IRI is returned at most once, as the inline loops
         did by adding to ``seen_iris`` as they went. ``exclude`` itself is not
-        modified.
+        modified. A supplied ``limit`` counts only accepted results.
         """
         query_lower = query.lower()
         seen = None if exclude is None else set(exclude)
@@ -88,27 +90,35 @@ class _Haystacks(Generic[T]):
                 for e in self.entries
                 if field_matches(e.entity, query, query_lower, query_title)
             )
-            return _dedupe(hits, seen)
-        # A title-cased query identical to the raw one is the same check.
-        check_title = query_title != query
-        hits = (
-            e.entity
-            for e in self.entries
-            if query_lower in e.lowered
-            or query in e.raw
-            or (check_title and query_title in e.raw)
-        )
-        return _dedupe(hits, seen)
+        else:
+            # A title-cased query identical to the raw one is the same check.
+            check_title = query_title != query
+            hits = (
+                e.entity
+                for e in self.entries
+                if query_lower in e.lowered
+                or query in e.raw
+                or (check_title and query_title in e.raw)
+            )
+        return _collect_matches(hits, seen, limit)
 
 
-def _dedupe(entities: Iterable[T], seen: Optional[set]) -> list[T]:
-    if seen is None:
+def _collect_matches(
+    entities: Iterable[T], seen: Optional[set], limit: Optional[int]
+) -> list[T]:
+    if seen is None and limit is None:
         return list(entities)
+    if limit == 0:
+        return []
     out = []
     for entity in entities:
-        if entity.iri not in seen:
+        if seen is not None:
+            if entity.iri in seen:
+                continue
             seen.add(entity.iri)
-            out.append(entity)
+        out.append(entity)
+        if len(out) == limit:
+            break
     return out
 
 
