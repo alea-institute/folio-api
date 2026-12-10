@@ -10,6 +10,8 @@ URL, so caching the finished bytes turns repeats into a dict lookup.
 
 Safety rules:
   * GET only; only ``200`` responses without ``Set-Cookie`` are stored.
+    Cache-Control directives ``private``, ``no-store``, and ``no-cache`` prevent
+    storage, as do ``Vary: *`` and Vary fields absent from the key.
   * The key is (Host, path, raw query string, canon load state), so a
     response rendered while Canon was still loading is never served after.
   * LRU bounded by total body bytes; bodies over ``max_entry_bytes`` are not
@@ -22,7 +24,9 @@ Safety rules:
 from __future__ import annotations
 
 from collections import OrderedDict
+from collections.abc import Iterable
 from typing import Any
+from urllib.request import parse_http_list
 
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
@@ -37,9 +41,28 @@ CACHED_PREFIXES: tuple[str, ...] = (
 
 DEFAULT_MAX_BYTES = 64 * 1024 * 1024
 DEFAULT_MAX_ENTRY_BYTES = 8 * 1024 * 1024
+_NO_STORAGE_DIRECTIVES = frozenset({"private", "no-store", "no-cache"})
 
 # (status, headers, body, debug message or None)
 _Entry = tuple[int, list[tuple[bytes, bytes]], bytes, "Message | None"]
+
+
+def _headers_allow_storage(headers: Iterable[tuple[bytes, bytes]]) -> bool:
+    for name, value in headers:
+        name = name.lower()
+        if name == b"set-cookie":
+            return False
+        if name == b"cache-control" and any(
+            directive.partition("=")[0].strip().lower() in _NO_STORAGE_DIRECTIVES
+            for directive in parse_http_list(value.decode("latin-1"))
+        ):
+            return False
+        # Host is the only request header represented in the cache key.
+        if name == b"vary" and any(
+            field.strip() not in (b"", b"host") for field in value.lower().split(b",")
+        ):
+            return False
+    return True
 
 
 class ResponseCacheMiddleware:
@@ -104,8 +127,7 @@ class ResponseCacheMiddleware:
             elif message["type"] == "http.response.start":
                 start.update(message)
                 headers = message.get("headers", [])
-                if message["status"] != 200 or any(k.lower() == b"set-cookie" for k, _ in headers):
-                    cacheable = False
+                cacheable = message["status"] == 200 and _headers_allow_storage(headers)
             elif message["type"] == "http.response.body" and cacheable:
                 body = message.get("body", b"")
                 size += len(body)
