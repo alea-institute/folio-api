@@ -129,33 +129,46 @@ async def test_graph_children_mode_returns_direct_children_and_counts(
 @pytest.mark.parametrize(
     ("route", "kind"), [("taxonomy", "class"), ("properties", "property")]
 )
+@pytest.mark.parametrize(
+    ("query", "match_names"),
+    [
+        pytest.param("signal", ("left", "shared", "right"), id="broad"),
+        pytest.param("shared signal", ("shared",), id="exact-leaf"),
+    ],
+)
 async def test_search_tree_prunes_siblings_and_counts_unshown_roots(
-    topology_client, route, kind
+    topology_client, route, kind, query, match_names
 ):
     root, left, right, shared = (
         iri(kind, name) for name in ("root", "left", "right", "shared")
     )
+    match_iris = [iri(kind, name) for name in match_names]
     response = await topology_client.get(
-        f"/{route}/tree/search", params={"query": "signal"}
+        f"/{route}/tree/search", params={"query": query}
     )
 
     assert response.status_code == 200, response.text
     body = response.json()
-    assert [match["iri"] for match in body["matches"]] == [left, shared, right]
+    assert [match["iri"] for match in body["matches"]] == match_iris
+    assert all(match["is_match"] is True for match in body["matches"])
     tree = body["tree"]
     assert tree["root_nodes"] == [root]
     # The unmatched curated class root or visible property root contributes one.
     # The explicitly hidden property root is excluded from the total.
     assert tree["hidden_root_count"] == 1
     assert {
-        node_id: (node["children"], node["child_count"], node["is_match"])
+        node_id: (node["children"], node["child_count"])
         for node_id, node in tree["nodes"].items()
     } == {
-        root: ([left, right], 2, False),
-        left: ([shared], 2, True),
-        right: ([shared], 1, True),
-        shared: ([], 0, True),
+        root: ([left, right], 2),
+        left: ([shared], 2),
+        right: ([shared], 1),
+        shared: ([], 0),
     }
+    for node_id, node in tree["nodes"].items():
+        is_match = node_id in match_iris
+        assert node["is_match"] is is_match
+        assert node["match_field"] == ("label" if is_match else None)
 
 
 async def test_property_tree_lists_visible_roots_and_sorts_children(topology_client):
