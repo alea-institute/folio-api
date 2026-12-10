@@ -1,0 +1,202 @@
+"""Explorer payload contracts for a fixed class and property topology."""
+
+from pathlib import Path
+from urllib.parse import quote
+
+import httpx
+import pytest
+import pytest_asyncio
+from fastapi import FastAPI, Request
+from folio import FOLIO
+
+from folio_api.ontologies import (
+    OntologyEntry,
+    OntologyRegistry,
+    build_property_children,
+    get_ontology,
+)
+from folio_api.routes import explore, properties, taxonomy
+
+IRI_BASE = "https://example.invalid/topology/"
+OWL_FIXTURE = (
+    Path(__file__).resolve().parents[1] / "fixtures" / "synthetic_tree_graph.owl"
+)
+GRAPH_PATH = "/explore/api/entity-graph"
+
+pytestmark = pytest.mark.asyncio
+
+
+def iri(kind, name):
+    return f"{IRI_BASE}{kind}-{name}"
+
+
+@pytest_asyncio.fixture
+async def topology_client(monkeypatch):
+    owl = OWL_FIXTURE.read_text(encoding="utf-8")
+    monkeypatch.setattr(FOLIO, "load_owl", staticmethod(lambda **_: owl))
+    folio = FOLIO(use_cache=False)
+    entry = OntologyEntry(
+        key="folio",
+        folio=folio,
+        iri_base=IRI_BASE,
+        root_class_iris=(iri("class", "root"), iri("class", "hidden")),
+        hidden_root_property_iris=frozenset({iri("property", "hidden")}),
+        property_children=build_property_children(folio),
+    )
+    app = FastAPI()
+    app.state.ontologies = OntologyRegistry(entry, enabled=False)
+    app.state.folio = entry.folio
+    app.state.property_children = entry.property_children
+
+    # Keep the synchronous lookup on the test event loop.
+    async def lookup_ontology(request: Request) -> OntologyEntry:
+        return get_ontology(request)
+
+    app.dependency_overrides[get_ontology] = lookup_ontology
+    app.include_router(explore.router)
+    app.include_router(taxonomy.router)
+    app.include_router(properties.router)
+
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+    ) as client:
+        yield client
+
+
+@pytest.mark.parametrize("kind", ["class", "property"])
+async def test_graph_keeps_both_ancestor_branches(topology_client, kind):
+    root, left, right, shared = (
+        iri(kind, name) for name in ("root", "left", "right", "shared")
+    )
+    response = await topology_client.get(f"{GRAPH_PATH}/{quote(shared, safe='')}")
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["selected"] == {
+        "iri": shared,
+        "label": "shared signal",
+        "type": kind,
+        "child_count": 0,
+    }
+    assert [node["iri"] for node in body["ancestors"]] == [root, left]
+    assert {node["iri"]: node["branch_root_type"] for node in body["nodes"]} == {
+        root: "ultimate",
+        left: None,
+        right: None,
+        shared: None,
+    }
+    assert sorted(
+        (e["source"], e["target"], e["relationship"]) for e in body["edges"]
+    ) == sorted(
+        [
+            (root, left, "subClassOf"),
+            (root, right, "subClassOf"),
+            (left, shared, "subClassOf"),
+            (right, shared, "subClassOf"),
+        ]
+    )
+
+
+@pytest.mark.parametrize("kind", ["class", "property"])
+async def test_graph_children_mode_returns_direct_children_and_counts(
+    topology_client, kind
+):
+    root = iri(kind, "root")
+    response = await topology_client.get(
+        f"{GRAPH_PATH}/{quote(root, safe='')}", params={"mode": "children"}
+    )
+
+    assert response.status_code == 200, response.text
+    assert response.json() == {
+        "parent_iri": root,
+        "children": [
+            {
+                "iri": iri(kind, "left"),
+                "label": "alpha signal",
+                "type": kind,
+                "child_count": 2,
+            },
+            {
+                "iri": iri(kind, "right"),
+                "label": "Zulu signal",
+                "type": kind,
+                "child_count": 1,
+            },
+        ],
+    }
+
+
+@pytest.mark.parametrize(
+    ("route", "kind"), [("taxonomy", "class"), ("properties", "property")]
+)
+async def test_search_tree_prunes_siblings_and_counts_unshown_roots(
+    topology_client, route, kind
+):
+    root, left, right, shared = (
+        iri(kind, name) for name in ("root", "left", "right", "shared")
+    )
+    response = await topology_client.get(
+        f"/{route}/tree/search", params={"query": "signal"}
+    )
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert [match["iri"] for match in body["matches"]] == [left, shared, right]
+    tree = body["tree"]
+    assert tree["root_nodes"] == [root]
+    # The unmatched curated class root or visible property root contributes one.
+    # The explicitly hidden property root is excluded from the total.
+    assert tree["hidden_root_count"] == 1
+    assert {
+        node_id: (node["children"], node["child_count"], node["is_match"])
+        for node_id, node in tree["nodes"].items()
+    } == {
+        root: ([left, right], 2, False),
+        left: ([shared], 2, True),
+        right: ([shared], 1, True),
+        shared: ([], 0, True),
+    }
+
+
+async def test_property_tree_lists_visible_roots_and_sorts_children(topology_client):
+    root = iri("property", "root")
+    roots = await topology_client.get("/properties/tree/data")
+    assert roots.status_code == 200, roots.text
+    assert [node["id"] for node in roots.json()] == [root, iri("property", "unused")]
+
+    children = await topology_client.get(
+        "/properties/tree/data", params={"node_id": root}
+    )
+    assert children.status_code == 200, children.text
+    assert [
+        (node["id"], node["text"], node["children"]) for node in children.json()
+    ] == [
+        (iri("property", "left"), "alpha signal", True),
+        (iri("property", "right"), "Zulu signal", True),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("path", "identifier", "error"),
+    [
+        (GRAPH_PATH, "missing-entity", "Entity not found: missing-entity"),
+        (
+            "/taxonomy/tree/path",
+            iri("property", "root"),
+            f"Class not found for identifier: {iri('property', 'root')}",
+        ),
+        (
+            "/properties/tree/path",
+            iri("class", "root"),
+            f"Property not found for identifier: {iri('class', 'root')}",
+        ),
+    ],
+    ids=["unknown-entity", "property-as-class", "class-as-property"],
+)
+async def test_unknown_or_wrong_type_iri_returns_json_404(
+    topology_client, path, identifier, error
+):
+    response = await topology_client.get(f"{path}/{quote(identifier, safe='')}")
+
+    assert response.status_code == 404, response.text
+    assert response.json() == {"error": error}
