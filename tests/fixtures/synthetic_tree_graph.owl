@@ -1,0 +1,63 @@
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+         xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"
+         xmlns:owl="http://www.w3.org/2002/07/owl#">
+  <owl:Class rdf:about="https://example.invalid/topology/class-root">
+    <rdfs:label>Main branch</rdfs:label>
+    <rdfs:subClassOf rdf:resource="http://www.w3.org/2002/07/owl#Thing"/>
+  </owl:Class>
+  <owl:Class rdf:about="https://example.invalid/topology/class-hidden">
+    <rdfs:label>Unmatched branch</rdfs:label>
+    <rdfs:subClassOf rdf:resource="http://www.w3.org/2002/07/owl#Thing"/>
+  </owl:Class>
+  <owl:Class rdf:about="https://example.invalid/topology/class-right">
+    <rdfs:label>Zulu signal</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://example.invalid/topology/class-root"/>
+  </owl:Class>
+  <owl:Class rdf:about="https://example.invalid/topology/class-left">
+    <rdfs:label>alpha signal</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://example.invalid/topology/class-root"/>
+  </owl:Class>
+  <owl:Class rdf:about="https://example.invalid/topology/class-shared">
+    <rdfs:label>shared signal</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://example.invalid/topology/class-left"/>
+    <rdfs:subClassOf rdf:resource="https://example.invalid/topology/class-right"/>
+  </owl:Class>
+  <owl:Class rdf:about="https://example.invalid/topology/class-pruned">
+    <rdfs:label>Other child</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://example.invalid/topology/class-left"/>
+  </owl:Class>
+
+  <owl:ObjectProperty rdf:about="https://example.invalid/topology/property-root">
+    <rdfs:label>Main branch</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://www.w3.org/2002/07/owl#topObjectProperty"/>
+  </owl:ObjectProperty>
+  <owl:ObjectProperty rdf:about="https://example.invalid/topology/property-unused">
+    <rdfs:label>Unused branch</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://www.w3.org/2002/07/owl#topObjectProperty"/>
+  </owl:ObjectProperty>
+  <owl:ObjectProperty rdf:about="https://example.invalid/topology/property-hidden">
+    <rdfs:label>hidden signal</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://www.w3.org/2002/07/owl#topObjectProperty"/>
+  </owl:ObjectProperty>
+  <owl:ObjectProperty rdf:about="https://example.invalid/topology/property-hidden-child">
+    <rdfs:label>suppressed signal</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="https://example.invalid/topology/property-hidden"/>
+  </owl:ObjectProperty>
+  <owl:ObjectProperty rdf:about="https://example.invalid/topology/property-right">
+    <rdfs:label>Zulu signal</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="https://example.invalid/topology/property-root"/>
+  </owl:ObjectProperty>
+  <owl:ObjectProperty rdf:about="https://example.invalid/topology/property-left">
+    <rdfs:label>alpha signal</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="https://example.invalid/topology/property-root"/>
+  </owl:ObjectProperty>
+  <owl:ObjectProperty rdf:about="https://example.invalid/topology/property-shared">
+    <rdfs:label>shared signal</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="https://example.invalid/topology/property-left"/>
+    <rdfs:subPropertyOf rdf:resource="https://example.invalid/topology/property-right"/>
+  </owl:ObjectProperty>
+  <owl:ObjectProperty rdf:about="https://example.invalid/topology/property-pruned">
+    <rdfs:label>Other child</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="https://example.invalid/topology/property-left"/>
+  </owl:ObjectProperty>
+</rdf:RDF>
