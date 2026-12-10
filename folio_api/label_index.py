@@ -59,10 +59,12 @@ class _Entry(Generic[T]):
 
 
 class _Haystacks(Generic[T]):
-    def __init__(self, entities: Iterable[T]):
+    def __init__(self, entities: Iterable[T], *, skip_empty: bool = False):
         self.entries = []
         for entity in entities:
             fields = _fields(entity)
+            if skip_empty and not fields:
+                continue
             self.entries.append(
                 _Entry(
                     entity,
@@ -123,15 +125,14 @@ def _collect_matches(
 
 
 class LabelIndex:
-    """Per-FOLIO-instance haystacks for classes (labelled only) and properties."""
+    """Per-FOLIO-instance haystacks for classes with usable labels and properties."""
 
     def __init__(self, folio: FOLIO):
         self._classes_ref = folio.classes
         self._class_count = len(folio.classes)
         self._properties_ref = folio.object_properties
         self._property_count = len(folio.object_properties)
-        # The routes skip unlabelled classes before checking any field.
-        self.classes = _Haystacks(cls for cls in folio.classes if cls.label)
+        self.classes = _Haystacks(folio.classes, skip_empty=True)
         self.properties = _Haystacks(folio.object_properties)
 
     def is_current(self, folio: FOLIO) -> bool:

@@ -1,4 +1,4 @@
-"""Exercise capped prefix searches without starting the full API."""
+"""Exercise prefix search fallback and scan bounds without starting the full API."""
 
 from dataclasses import dataclass
 
@@ -107,3 +107,52 @@ async def test_prefix_limit_bounds_each_index_scan(
     assert [item["iri"] for item in full["properties"]] == ["z", "z", "a", "y", "b", "x", "c"]
     assert capped.json() == {key: items[:limit] for key, items in full.items()}
     assert (classes.visits, properties.visits) == (class_visits, property_visits)
+
+
+@pytest.mark.asyncio
+async def test_prefix_fallback_finds_classes_with_only_preferred_or_alternate_labels():
+    ontology = SyntheticOntology(
+        classes=[
+            OWLClass(iri="preferred", preferred_label="Signed Contract Terms"),
+            OWLClass(
+                iri="alternate",
+                alternative_labels=["Other name", "Civil Contract Forms"],
+            ),
+        ],
+        object_properties=[],
+        prefixes={},
+    )
+    app = FastAPI()
+    app.state.folio = ontology
+    app.include_router(router)
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+    ) as client:
+        response = await client.get("/search/prefix", params={"query": "CoNTRACT"})
+
+    assert response.status_code == 200, response.text
+    classes = response.json()["classes"]
+    assert [item["iri"] for item in classes] == ["preferred", "alternate"]
+    preferred, alternate = classes
+    assert preferred["label"] is None
+    assert preferred["preferred_label"] == "Signed Contract Terms"
+    assert preferred["alternative_labels"] == []
+    assert alternate["label"] is None
+    assert alternate["preferred_label"] is None
+    assert alternate["alternative_labels"] == ["Other name", "Civil Contract Forms"]
+
+
+def test_class_index_excludes_classes_without_usable_labels():
+    ontology = SyntheticOntology(
+        classes=[
+            OWLClass(iri="missing"),
+            OWLClass(iri="empty", label="", preferred_label="", alternative_labels=[""]),
+            OWLClass(iri="ordinary", label="Ordinary"),
+        ],
+        object_properties=[],
+        prefixes={},
+    )
+
+    assert [entry.entity.iri for entry in get_label_index(ontology).classes.entries] == [
+        "ordinary"
+    ]
