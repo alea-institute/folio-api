@@ -447,10 +447,15 @@ async def search_property_tree(
     # Search properties
     search_results = []
     seen_iris = set()
+    hidden_roots = entry.hidden_root_property_iris
+    hidden_iris = set(hidden_roots)
     query_lower = query.lower()
 
     for prop in folio.object_properties:
-        if prop.iri in seen_iris or _is_in_hidden_branch(folio, prop, entry.hidden_root_property_iris):
+        if prop.iri in seen_iris:
+            continue
+        if _is_in_hidden_branch(folio, prop, hidden_roots):
+            hidden_iris.add(prop.iri)
             continue
 
         label_match = False
@@ -478,8 +483,6 @@ async def search_property_tree(
     if not search_results:
         return JSONResponse(content={"matches": [], "tree": {}})
 
-    # Build filtered tree
-    included_nodes = set()
     matches = []
 
     for prop in search_results:
@@ -489,21 +492,22 @@ async def search_property_tree(
             "definition": prop.definition or "No definition available",
             "is_match": True,
         })
-        included_nodes.add(prop.iri)
-
-        # Trace ancestors
-        current = prop
-        while current and current.sub_property_of:
-            for parent_iri in current.sub_property_of:
-                if parent_iri == OWL_TOP_OBJECT_PROPERTY:
-                    continue
-                parent = folio.get_property(parent_iri)
-                if parent:
-                    included_nodes.add(parent_iri)
-                    current = parent
-                    break
-            else:
-                break
+    # Follow every visible parent path, processing shared ancestors once.
+    included_nodes = seen_iris.copy()
+    pending = search_results.copy()
+    while pending:
+        current = pending.pop()
+        for parent_iri in current.sub_property_of or ():
+            if (
+                parent_iri == OWL_TOP_OBJECT_PROPERTY
+                or parent_iri in included_nodes
+                or parent_iri in hidden_iris
+            ):
+                continue
+            parent = folio.get_property(parent_iri)
+            if parent:
+                included_nodes.add(parent_iri)
+                pending.append(parent)
 
     # Build tree structure
     tree = {"nodes": {}, "root_nodes": []}

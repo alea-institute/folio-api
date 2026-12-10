@@ -16,7 +16,7 @@ from folio_api.label_index import get_label_index
 from folio_api.rendering import get_node_neighbors, strip_folio_prefix
 
 from folio_api.ontologies import (
-    ROOT_CLASS_IRI_IDS, OntologyEntry, get_ontology, resolve_class, tree_redirect_url,
+    OWL_THING, ROOT_CLASS_IRI_IDS, OntologyEntry, get_ontology, resolve_class, tree_redirect_url,
 )
 
 # API router
@@ -949,9 +949,6 @@ async def search_taxonomy_tree(
     if not search_results:
         return JSONResponse(content={"matches": [], "tree": {}})
 
-    # Now build the filtered tree structure
-    # We'll keep track of all nodes (classes) that should be in the tree
-    included_nodes = set()
     matches = []
 
     # Process each match
@@ -965,27 +962,18 @@ async def search_taxonomy_tree(
         }
         matches.append(match_data)
 
-        # Add this node to our included set
-        included_nodes.add(cls.iri)
-
-        # Now trace all ancestors and add them to included_nodes
-        current = cls
-        while current and hasattr(current, "sub_class_of") and current.sub_class_of:
-            for parent_iri in current.sub_class_of:
-                # Skip owl:Thing as it's the ultimate root
-                if parent_iri == "http://www.w3.org/2002/07/owl#Thing":
-                    continue
-
-                # Get the parent class using the standard lookup pattern
-                parent = folio[parent_iri]
-                if parent:
-                    included_nodes.add(parent_iri)
-                    current = parent
-                    # We only follow the first parent for simplicity
-                    break
-            else:
-                # No valid parent found, break the loop
-                break
+    # Follow every parent path, processing shared ancestors once.
+    included_nodes = seen_iris.copy()
+    pending = search_results.copy()
+    while pending:
+        current = pending.pop()
+        for parent_iri in getattr(current, "sub_class_of", None) or ():
+            if parent_iri == OWL_THING or parent_iri in included_nodes:
+                continue
+            parent = folio[parent_iri]
+            if parent:
+                included_nodes.add(parent_iri)
+                pending.append(parent)
 
     # Now build the actual tree structure
     tree = {
@@ -1026,7 +1014,7 @@ async def search_taxonomy_tree(
         if hasattr(cls, "sub_class_of") and cls.sub_class_of:
             for parent_iri in cls.sub_class_of:
                 # Skip owl:Thing
-                if parent_iri == "http://www.w3.org/2002/07/owl#Thing":
+                if parent_iri == OWL_THING:
                     continue
 
                 # If the parent is in our included set, add this as a child
