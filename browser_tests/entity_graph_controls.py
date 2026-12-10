@@ -653,15 +653,24 @@ def test_first_fit_waits_for_hidden_graph_to_be_shown(page, graph_payload):
     page.locator("#tab-details").click()
     held[0].fulfill(json=graph_payload)
     expect(page.locator(".graph-node")).to_have_count(3)
+    expect(page.locator("#graph-viewport")).to_be_hidden()
     settled(page)
-    assert camera(page) == {"x": 0, "y": 0, "scale": 1}
+    unfitted = {"x": 0, "y": 0, "scale": 1}
+    assert camera(page) == unfitted
     page.locator("#tab-graph").click()
+    # The overview can report all nodes visible before the queued fit runs.
+    page.wait_for_function(
+        """initial => {
+            const {x, y, scale} = EntityGraph.state.transform;
+            return x !== initial.x || y !== initial.y || scale !== initial.scale;
+        }""",
+        arg=unfitted,
+    )
     expect(page.locator("#graph-view-summary")).to_contain_text("3 of 3 nodes visible")
-    before = camera(page)
-    assert before != {"x": 0, "y": 0, "scale": 1}
+    fitted = camera(page)
     page.set_viewport_size({"width": 1200, "height": 850})
     settled(page)
-    assert camera(page) == before
+    assert camera(page) == fitted
     assert_map_contains_graph_and_view(page)
 
 
