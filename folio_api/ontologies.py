@@ -163,22 +163,24 @@ def get_ontology(request: Request) -> OntologyEntry:
 
 def _resolve(entry: OntologyEntry, value: str, *, property_: bool):
     ontology = entry.folio
-    # Canon bare IDs must bypass the library's FOLIO normalization.
-    index = ontology.iri_to_property_index if property_ else ontology.iri_to_index
     objects = ontology.object_properties if property_ else ontology.classes
+    if entry.key == "canon":
+        # Canon bare IDs must bypass the library's FOLIO normalization.
+        index = ontology.iri_to_property_index if property_ else ontology.iri_to_index
+        position = index.get(value)
+        if position is None and "/" not in value:
+            position = index.get(entry.iri_base + value)
+        return objects[position] if position is not None else None
 
     def lookup(iri):
-        if entry.key == "folio":
-            return ontology.get_property(iri) if property_ else ontology[iri]
-        position = index.get(iri)
-        return objects[position] if position is not None else None
+        return ontology.get_property(iri) if property_ else ontology[iri]
 
     result = lookup(value)
     if result is not None:
         return result
-    if entry.key == "folio" and value.startswith("http"):
+    if value.startswith("http"):
         result = lookup(entry.iri_base + value.rstrip("/").split("/")[-1])
-    if result is None and ("/" not in value or (entry.key == "folio" and not value.startswith("http"))):
+    if result is None and ("/" not in value or not value.startswith("http")):
         result = lookup(entry.iri_base + value)
     if result is not None:
         return result

@@ -11,11 +11,13 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from copy import copy
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
 from fastapi import Depends, FastAPI, Request
 from fastapi.testclient import TestClient
+from folio import OWLClass, OWLObjectProperty
 
 from folio_api import api, ontologies
 from folio_api.ontologies import (
@@ -31,6 +33,40 @@ from tests.support import make_test_config
 ])
 def test_parse_selector(value, expected):
     assert parse_ontology_param(value) == expected
+
+
+@pytest.fixture
+def synthetic_canon_entry():
+    owl_class = OWLClass(iri=CANON_IRI_BASE + "SyntheticClass")
+    property_ = OWLObjectProperty(iri=CANON_IRI_BASE + "syntheticProperty")
+    ontology = SimpleNamespace(
+        classes=[owl_class],
+        object_properties=[property_],
+        iri_to_index={owl_class.iri: 0},
+        iri_to_property_index={property_.iri: 0},
+    )
+    return ontologies.OntologyEntry(
+        key="canon", folio=ontology, iri_base=CANON_IRI_BASE,
+        root_class_iris=(), hidden_root_property_iris=frozenset(), property_children={},
+    )
+
+
+@pytest.mark.parametrize("resolve, collection", [
+    pytest.param(resolve_class, "classes", id="class"),
+    pytest.param(resolve_property, "object_properties", id="property"),
+])
+@pytest.mark.parametrize("form, matches", [
+    pytest.param("{iri}", True, id="indexed-iri"),
+    pytest.param("{identifier}", True, id="complete-bare-id"),
+    pytest.param("{suffix}", False, id="partial-suffix"),
+    pytest.param("https://example.invalid/{identifier}", False, id="unrelated-iri"),
+    pytest.param("https://example.invalid/redirect/{iri}", False, id="embedded-iri"),
+])
+def test_canon_exact_resolution(synthetic_canon_entry, resolve, collection, form, matches):
+    entity, = getattr(synthetic_canon_entry.folio, collection)
+    identifier = entity.iri.removeprefix(CANON_IRI_BASE)
+    value = form.format(iri=entity.iri, identifier=identifier, suffix=identifier[-2:])
+    assert resolve(synthetic_canon_entry, value) is (entity if matches else None)
 
 
 def test_resolvers_keep_shared_bare_ids_in_the_selected_instance(_booted_app):
