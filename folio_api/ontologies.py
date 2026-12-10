@@ -115,7 +115,10 @@ class OntologyRegistry:
                     entry = build_canon_entry()
                 except Exception as exc:
                     error = exc
-                    cache_cleanup = remove_canon_cache()
+                    try:
+                        cache_cleanup = remove_canon_cache()
+                    except Exception as cleanup_error:
+                        cache_cleanup = f"could not remove Canon cache: {cleanup_error}"
                 try:
                     loop.call_soon_threadsafe(deliver, entry, error)
                 except RuntimeError:
