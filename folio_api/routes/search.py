@@ -5,7 +5,7 @@ Search routes.
 # imports
 
 # packages
-from typing import List, Literal
+from typing import Annotated, List, Literal
 
 from fastapi import APIRouter, Query, Request, HTTPException, status
 from folio import FOLIO, OWLClass
@@ -833,6 +833,8 @@ async def search_system_identifiers(
 
 # ── Structured Query ──────────────────────────────────────────────────
 
+MatchMode = Literal["substring", "exact", "regex", "fuzzy"]
+
 
 @router.get(
     "/query",
@@ -854,8 +856,8 @@ async def query_concepts(
     has_children: bool | None = None,
     deprecated: bool = False,
     country: str | None = None,
-    match_mode: str = "substring",
-    limit: int = 20,
+    match_mode: MatchMode = "substring",
+    limit: Annotated[int, Query(ge=1)] = 20,
 ) -> OWLClassList:
     """Query FOLIO classes with composable text and structural filters.
 
@@ -908,8 +910,8 @@ async def query_properties(
     domain_iri: str | None = None,
     range_iri: str | None = None,
     has_inverse: bool | None = None,
-    match_mode: str = "substring",
-    limit: int = 20,
+    match_mode: MatchMode = "substring",
+    limit: Annotated[int, Query(ge=1)] = 20,
 ) -> OWLObjectPropertyList:
     """Query FOLIO object properties with composable text and structural filters.
 
