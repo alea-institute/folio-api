@@ -30,11 +30,16 @@ def iri(kind, name):
     return f"{IRI_BASE}{kind}-{name}"
 
 
-@pytest_asyncio.fixture
-async def topology_client(monkeypatch, request):
+@pytest.fixture
+def topology_folio(monkeypatch):
     owl = OWL_FIXTURE.read_text(encoding="utf-8")
     monkeypatch.setattr(FOLIO, "load_owl", staticmethod(lambda **_: owl))
-    folio = FOLIO(use_cache=False)
+    return FOLIO(use_cache=False)
+
+
+@pytest_asyncio.fixture
+async def topology_client(topology_folio, request):
+    folio = topology_folio
     if hasattr(request, "param"):
         parent_names, cyclic = request.param
         mixed = folio.get_property(iri("property", "mixed"))
@@ -219,6 +224,53 @@ async def test_property_tree_lists_visible_roots_and_sorts_children(topology_cli
         (iri("property", "left"), "alpha signal", True),
         (iri("property", "right"), "Zulu signal", True),
     ]
+
+
+@pytest.mark.parametrize(
+    ("parent_override", "ancestors"),
+    [
+        pytest.param(
+            None, [("root", "Main branch"), ("left", "alpha signal")], id="acyclic"
+        ),
+        pytest.param(("pruned", "pruned"), [], id="self-loop"),
+        pytest.param(
+            ("root", "left"),
+            [("root", "Main branch"), ("left", "alpha signal")],
+            id="two-node-loop",
+        ),
+    ],
+)
+async def test_property_path_stops_at_repeated_iri(
+    topology_client, topology_folio, monkeypatch, parent_override, ancestors
+):
+    get_property = topology_folio.get_property
+    if parent_override is not None:
+        child, parent = parent_override
+        get_property(iri("property", child)).sub_property_of = [iri("property", parent)]
+
+    expected_path = [*ancestors, ("pruned", "Other child")]
+    lookup_count = 0
+
+    def bounded_get_property(property_iri):
+        nonlocal lookup_count
+        lookup_count += 1
+        # Allow one lookup of the repeated node after all unique nodes.
+        assert lookup_count <= len(expected_path) + 1, (
+            "Property path exceeded lookup budget"
+        )
+        return get_property(property_iri)
+
+    monkeypatch.setattr(topology_folio, "get_property", bounded_get_property)
+    selected = quote(iri("property", "pruned"), safe="")
+    response = await topology_client.get(f"/properties/tree/path/{selected}")
+
+    assert response.status_code == 200, response.text
+    assert response.json() == {
+        "path": [
+            {"iri": iri("property", name), "label": label, "id": f"property-{name}"}
+            for name, label in expected_path
+        ]
+    }
 
 
 @pytest.mark.parametrize(

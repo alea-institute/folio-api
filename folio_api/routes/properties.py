@@ -384,6 +384,7 @@ async def get_property_path(
 
     path = []
     current = prop
+    visited = {current.iri}
 
     path.insert(0, {
         "iri": current.iri,
@@ -391,20 +392,20 @@ async def get_property_path(
         "id": current.iri.split("/")[-1] if current.iri.startswith("http") else current.iri,
     })
 
-    while current and current.sub_property_of:
+    while current.sub_property_of:
         parent_iri = current.sub_property_of[0]
         if parent_iri == OWL_TOP_OBJECT_PROPERTY:
             break
         parent = folio.get_property(parent_iri)
-        if parent:
-            path.insert(0, {
-                "iri": parent.iri,
-                "label": parent.label or "Unnamed Property",
-                "id": parent.iri.split("/")[-1] if parent.iri.startswith("http") else parent.iri,
-            })
-            current = parent
-        else:
+        if not parent or parent.iri in visited:
             break
+        visited.add(parent.iri)
+        path.insert(0, {
+            "iri": parent.iri,
+            "label": parent.label or "Unnamed Property",
+            "id": parent.iri.split("/")[-1] if parent.iri.startswith("http") else parent.iri,
+        })
+        current = parent
 
     return JSONResponse(content={"path": path})
 
