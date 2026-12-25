@@ -8,7 +8,8 @@ from pathlib import Path
 # packages
 from fastapi import APIRouter, Depends, Request, status
 from folio import FOLIO, FOLIO_TYPE_IRIS
-from starlette.responses import HTMLResponse, Response, JSONResponse, RedirectResponse
+from starlette.responses import Response, JSONResponse, RedirectResponse
+from fastapi.responses import HTMLResponse
 
 # project
 from folio_api.models import OWLClassList

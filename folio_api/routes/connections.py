@@ -5,10 +5,8 @@ Connection routes for the FOLIO API — find semantic triples between concepts.
 # packages
 from fastapi import APIRouter, Request, status
 from folio import FOLIO
-from starlette.responses import JSONResponse
-
-# project
 from folio_api.openapi_docs import SUBJECT_NOT_FOUND
+from starlette.responses import JSONResponse
 
 # API router
 router = APIRouter(tags=["ontology"])

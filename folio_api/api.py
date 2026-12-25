@@ -40,9 +40,9 @@ from folio_api.folio_compat import bound_folio_search_cache, warm_search_indices
 from folio_api.label_index import get_label_index
 from folio_api.mcp_telemetry import DEFAULT_DIR as DEFAULT_TELEMETRY_DIR, MCPTelemetry
 from folio_api.ontologies import OntologyRegistry, build_property_children, make_folio_entry
-from folio_api.openapi_docs import RATE_LIMITED
 from folio_api.rate_limit import RateLimitConfig, RateLimitMiddleware
 from folio_api.response_cache import DEFAULT_MAX_BYTES, ResponseCacheMiddleware
+from folio_api.openapi_docs import RATE_LIMITED
 
 # folio-python <= 0.4.0 caches every distinct fuzzy search forever (~600 KiB
 # each); bound it before any FOLIO instance searches. No-op on the pinned

@@ -87,7 +87,11 @@ ONTOLOGY_PARAMETER: dict[str, Any] = {
             "in": "query",
             "required": False,
             "description": "Ontology to read: FOLIO, or the Catholic Semantic Canon",
-            "schema": {"type": "string", "enum": ["folio", "canon"], "default": "folio"},
+            "schema": {
+                "type": "string",
+                "enum": ["folio", "canon"],
+                "default": "folio",
+            },
         }
     ]
 }

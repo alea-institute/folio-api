@@ -373,7 +373,11 @@ async def get_class_xml(request: Request, iri: str) -> Response:
     folio: FOLIO = request.app.state.folio
     entity, entity_type = _resolve_iri(folio, iri)
     if not entity:
-        return JSONResponse(status_code=404, content={"message": "Entity not found."})
+        return Response(
+            status_code=404,
+            content=json.dumps({"message": "Entity not found."}),
+            media_type="application/json",
+        )
 
     if entity_type == "class":
         return Response(content=entity.to_owl_xml(), media_type="application/xml")

@@ -65,7 +65,10 @@ def paths(started_client):
             404,
         ),
         ("/connections", f"/connections?subject={UNKNOWN}", 404),
-        *((path, f"{path.format(iri=LESSOR)}?ontology=x", 404) for path in ONTOLOGY_ROUTES),
+        *(
+            (path, f"{path.format(iri=LESSOR)}?ontology=x", 404)
+            for path in ONTOLOGY_ROUTES
+        ),
     ],
 )
 def test_the_answer_is_documented(get, paths, path, url, status):
