@@ -101,7 +101,7 @@ class HealthResponse(BaseModel):
 
     Attributes:
         status: Health status of the API ("healthy" when operational)
-        folio_graph: Information about the loaded FOLIO ontology graph
+        folio_graph: Information about the loaded FOLIO ontology graph, or null when none is loaded
 
     Example:
         ```json
@@ -125,6 +125,6 @@ class HealthResponse(BaseModel):
         description="Health status of the API", example="healthy"
     )
 
-    folio_graph: FOLIOGraphInfo = Field(
-        description="Information about the loaded FOLIO ontology graph"
+    folio_graph: Optional[FOLIOGraphInfo] = Field(
+        description="Information about the loaded FOLIO ontology graph, or null when none is loaded"
     )

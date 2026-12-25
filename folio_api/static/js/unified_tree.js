@@ -232,7 +232,7 @@ function clearSelection() {
     selectionGeneration++;
     detailsPending = false;
     detailOnlySelection = null;
-    $('.tree-node.selected').removeClass('selected');
+    markSelected($());
     document.getElementById('class-details').innerHTML = '<div class="p-4 text-gray-500"><h3>Select an item</h3><p>Choose a class or property from the tree to view its details</p></div>';
 }
 
@@ -270,6 +270,57 @@ function setNodeExpanded(node, expanded) {
     node.toggleClass('expanded', expanded).toggleClass('collapsed', !expanded);
     node.children('.node-content').find('.expand-icon').toggleClass('expanded', expanded);
     node.children('.children-container').stop(true, true).toggle(expanded);
+    node.attr('aria-expanded', String(expanded));
+    refreshTabStops();
+}
+
+// ---------- Keyboard and screen-reader semantics ----------
+function describeRow(li, label, expandable, expanded = false) {
+    li.setAttribute('role', 'treeitem');
+    li.setAttribute('aria-label', label);
+    li.setAttribute('aria-selected', 'false');
+    li.tabIndex = -1;
+    if (!expandable) return;
+    li.setAttribute('aria-expanded', String(expanded));
+    li.querySelector('.children-container').setAttribute('role', 'group');
+}
+
+function markSelected(li) {
+    $('.tree-node.selected').removeClass('selected').attr('aria-selected', 'false');
+    li.addClass('selected').attr('aria-selected', 'true');
+    if (li.length) setTabStop(li[0]);
+}
+
+// Each tree is one stop in the tab order. Arrow keys move between its rows.
+function setTabStop(node) {
+    node.closest('.section-tree-root').querySelectorAll('.tree-node[tabindex="0"]')
+        .forEach(other => { other.tabIndex = -1; });
+    node.tabIndex = 0;
+}
+
+const isShown = node => node.getClientRects().length > 0;
+
+// Rendering or closing a branch can remove or hide the stop. Put it back on a
+// visible row, once per frame however many branches changed.
+let tabStopsDue = false;
+function refreshTabStops() {
+    if (tabStopsDue) return;
+    tabStopsDue = true;
+    requestAnimationFrame(() => {
+        tabStopsDue = false;
+        document.querySelectorAll('.section-tree-root').forEach(root => {
+            let stop = root.querySelector('.tree-node[tabindex="0"]');
+            while (stop && !isShown(stop)) stop = stop.parentElement.closest('.tree-node');
+            stop = stop || [...root.children].find(row => row.matches('.tree-node') && isShown(row));
+            if (stop) setTabStop(stop);
+        });
+    });
+}
+
+function focusRow(node) {
+    setTabStop(node);
+    node.focus({ preventScroll: true });
+    node.querySelector('.node-content').scrollIntoView({ block: 'nearest' });
 }
 
 // ---------- Cache helper ----------
@@ -303,21 +354,22 @@ function extractIdFromIri(iri) {
 }
 
 // ---------- Section collapse/expand ----------
+function setSectionOpen(sectionType, open) {
+    const cfg = SECTIONS[sectionType];
+    document.getElementById(cfg.rootListId).style.display = open ? '' : 'none';
+    const header = document.querySelector('#' + cfg.sectionId + ' .section-header');
+    header.setAttribute('aria-expanded', String(open));
+    header.querySelector('.section-chevron').classList.toggle('collapsed', !open);
+    refreshTabStops();
+}
+
 function setupSectionHeaders() {
     document.querySelectorAll('.section-header').forEach(header => {
         header.addEventListener('click', () => {
             if (navigationBusy) return;
             const sectionType = header.dataset.section;
-            const cfg = SECTIONS[sectionType];
-            const rootList = document.getElementById(cfg.rootListId);
-            const chevron = header.querySelector('.section-chevron');
-            if (rootList.style.display === 'none') {
-                rootList.style.display = '';
-                chevron.classList.remove('collapsed');
-            } else {
-                rootList.style.display = 'none';
-                chevron.classList.add('collapsed');
-            }
+            const rootList = document.getElementById(SECTIONS[sectionType].rootListId);
+            setSectionOpen(sectionType, rootList.style.display === 'none');
             saveViewSoon();
         });
     });
@@ -340,6 +392,7 @@ function renderTreeNode(node, container, sectionType) {
             ${hasChildren ? '<ul class="children-container" style="display:none;"></ul>' : ''}
         </li>
     `);
+    describeRow(li[0], node.text, hasChildren);
     container.append(li);
 }
 
@@ -352,7 +405,7 @@ function renderLoadedChildren(nodeId, list, sectionType, children) {
 }
 
 function appendErrorRow(list, retry) {
-    const row = $('<li class="tree-error-row"><span>Error loading. </span><button type="button" class="tree-retry">Retry</button></li>');
+    const row = $('<li class="tree-error-row" role="treeitem"><span>Error loading. </span><button type="button" class="tree-retry">Retry</button></li>');
     row.find('button').on('click', async function(event) {
         event.stopPropagation();
         if (navigationBusy) return;
@@ -371,7 +424,7 @@ function loadTreeNodes(nodeId, container, sectionType, { generation = searchGene
     if (pending?.generation === generation) return pending.promise;
     list.children('.tree-error-row').remove();
     const promise = (async () => {
-        const indicator = $('<li class="loading-indicator"><span>Loading...</span></li>').appendTo(list);
+        const indicator = $('<li class="loading-indicator" role="none"><span>Loading...</span></li>').appendTo(list);
         try {
             const children = await childData(nodeId, sectionType, generation);
             if (generation !== searchGeneration) return false;
@@ -428,6 +481,7 @@ function mergeChildrenIntoContainer(container, sectionType, fetchedChildren) {
             children.style.display = 'none';
             li.appendChild(children);
         }
+        describeRow(li, node.text, node.children);
 
         const sortLabel = String(node.text).toLowerCase();
         const next = list.children('.tree-node').get().find(existing => {
@@ -493,7 +547,7 @@ async function fetchAndMergeChildren(nodeId, container, sectionType,
     const list = $(container);
     const activatedControl = $(control);
     list.children('.tree-error-row').remove();
-    const indicator = $('<li class="loading-indicator"><span>Loading...</span></li>').appendTo(list);
+    const indicator = $('<li class="loading-indicator" role="none"><span>Loading...</span></li>').appendTo(list);
     activatedControl.prop('disabled', true).data('loadGeneration', generation);
     try {
         const children = await childData(nodeId, sectionType, generation);
@@ -516,7 +570,7 @@ async function fetchAndMergeChildren(nodeId, container, sectionType,
 // Native sibling controls retain direct context children so reopening never fetches.
 function appendSiblingsRow(container, sectionType, parentId, parentLabel, hidden) {
     if (hidden <= 0) return;
-    const row = $('<li class="siblings-row"></li>').attr({
+    const row = $('<li class="siblings-row" role="treeitem"></li>').attr({
         'data-parent-id': parentId,
         'data-type': sectionType,
         'data-branch-label': parentId === '#' ? 'at the top level' : 'under ' + parentLabel
@@ -544,6 +598,7 @@ function hideSiblingsRowContext(row) {
     const context = row.parent().children('.tree-node-context');
     context.hide();
     row.data('siblingsOpen', false);
+    refreshTabStops();
     const label = siblingsCountLabel(row, context.length);
     row.children('.siblings-toggle').text(label.text).attr({ 'aria-expanded': 'false', 'aria-label': label.ariaLabel });
 }
@@ -574,6 +629,34 @@ async function toggleSiblingsRow(row) {
     }
 }
 
+// ---------- Phone layout ----------
+// On a narrow screen the details sit below the tree, out of sight of the row chosen.
+function detailsBelowTree() {
+    const tree = document.getElementById('tree-container').getBoundingClientRect();
+    return document.getElementById('detail-container').getBoundingClientRect().top >= tree.bottom;
+}
+
+// Wait for the text, since an empty panel can leave too little page to scroll.
+async function showDetails(details) {
+    if (!detailsBelowTree()) return;
+    const selection = selectionGeneration;
+    await details;
+    if (selection !== selectionGeneration) return;
+    document.getElementById('detail-container').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function scrollToRow(li) {
+    const row = li.children('.node-content')[0];
+    if (!detailsBelowTree()) {
+        row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+    }
+    // Move the row inside the tree only: scrolling the page would hide the details.
+    const tree = document.getElementById('explore-tree');
+    const box = row.getBoundingClientRect();
+    tree.scrollTop += box.top - tree.getBoundingClientRect().top - (tree.clientHeight - box.height) / 2;
+}
+
 // ---------- Click handlers ----------
 function setupNodeClickHandlers() {
     try {
@@ -588,7 +671,7 @@ function setupNodeClickHandlers() {
         });
         $('.node-content').off('click.unified').on('click.unified', function() {
             const li = $(this).closest('li');
-            if (li.length) selectNode(li);
+            if (li.length) showDetails(selectNode(li));
         });
         $('.node-content').off('dblclick.unified').on('dblclick.unified', function(e) {
             e.stopPropagation();
@@ -645,8 +728,7 @@ function selectNode(li, updateUrl = true, { generation, reveal = true, notify = 
     if (generation !== searchGeneration) return Promise.resolve(false);
     if (reveal) ensureNodeVisible(li);
     detailOnlySelection = null;
-    $('.tree-node.selected').removeClass('selected');
-    li.addClass('selected');
+    markSelected(li);
     const details = loadDetails(li.attr('data-id'), li.attr('data-type'), generation);
     if (notify) notifySelection();
     if (ownsNavigation) finishNavigation(generation, updateUrl ? 'push' : null, selectionUrl(captureSelection()));
@@ -665,10 +747,8 @@ function ensureNodeVisible(li) {
         });
     }
     const cfg = SECTIONS[li.attr('data-type')];
-    document.getElementById(cfg.rootListId).style.display = '';
-    const section = document.getElementById(cfg.sectionId);
-    section.style.display = '';
-    section.querySelector('.section-chevron')?.classList.remove('collapsed');
+    document.getElementById(cfg.sectionId).style.display = '';
+    setSectionOpen(li.attr('data-type'), true);
     li.parents('li.tree-node').each(function() {
         const parent = $(this);
         if (parent.hasClass('collapsed')) setNodeExpanded(parent, true);
@@ -727,14 +807,17 @@ async function selectNodeByIri(iri) {
     const existing = $('.tree-node').filter(function() { return this.dataset.id === iri; }).first();
     if (existing.length) {
         const details = selectNode(existing);
-        existing[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+        scrollToRow(existing);
+        showDetails(details);
         return details;
     }
     const generation = beginNavigation();
+    let details;
     try {
         if (isSearchFilterActive()) {
-            const selected = await revealAndSelectInSearch(iri, generation);
-            if (!selected) throw new Error('Could not reveal item');
+            const revealed = await revealAndSelectInSearch(iri, generation);
+            if (!revealed) throw new Error('Could not reveal item');
+            details = revealed.details;
         } else {
             const paths = await Promise.all(Object.keys(SECTIONS).map(async type => {
                 const response = await fetch(ontologyUrl(SECTIONS[type].pathEndpoint + encodeURIComponent(extractIdFromIri(iri))));
@@ -749,14 +832,15 @@ async function selectNodeByIri(iri) {
             if (generation !== searchGeneration) return;
             const node = findOccurrence(type, path);
             if (node.length) {
-                selectNode(node, false, { generation });
-                node[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+                details = selectNode(node, false, { generation });
+                scrollToRow(node);
             } else {
-                selectDetailsOnly(path.at(-1), type, generation);
+                details = selectDetailsOnly(path.at(-1), type, generation);
             }
         }
         if (generation !== searchGeneration) return;
         finishNavigation(generation, 'push', selectionUrl(captureSelection()));
+        showDetails(details);
     } catch (_) {
         if (generation !== searchGeneration) return;
         finishNavigation(generation);
@@ -855,9 +939,10 @@ async function revealAndSelectInSearch(iri, search) {
             parent = next;
         }
         if (!stillSearching()) return;
-        selectNode(parent, false, { generation: search });
-        parent[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
-        return true;
+        const details = selectNode(parent, false, { generation: search });
+        scrollToRow(parent);
+        // Wrapped, so that awaiting the reveal does not also await the details.
+        return { details };
     } catch (error) {
         console.warn('Unable to reveal search node:', error);
     }
@@ -997,6 +1082,9 @@ function applyTreeStyles() {
         .node-content:hover { background-color: rgba(59, 130, 246, 0.1); }
         .tree-node.selected > .node-content { background-color: var(--color-primary, rgb(24, 70, 120)) !important; color: white !important; font-weight: 600; }
         .node-label { flex-grow: 1; }
+        .tree-node:focus { outline: none; }
+        .tree-node:focus-visible > .node-content { outline: 2px solid var(--color-primary, rgb(24, 70, 120)); outline-offset: -2px; }
+        .tree-node.selected:focus-visible > .node-content, .tree-node-match:focus-visible > .node-content { outline-color: white; outline-offset: -4px; }
         @media (max-width: 768px) {
             .tree-explorer-container { flex-direction: column; }
             #tree-container, #detail-container { width: 100%; max-height: none; }
@@ -1118,37 +1206,52 @@ function resetUrlParameters() {
 
 // ---------- Keyboard navigation ----------
 function setupKeyboardNavigation() {
+    document.getElementById('explore-tree').addEventListener('focusin', event => {
+        if (event.target.matches('.tree-node')) setTabStop(event.target);
+    });
+
     document.addEventListener('keydown', function(event) {
-        if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA' || document.activeElement.tagName === 'BUTTON') return;
-        const selectedNode = document.querySelector('.tree-node.selected');
-        if (!selectedNode) return;
+        // Leave Alt+Left (back) and other shortcuts to the browser.
+        if (event.altKey || event.ctrlKey || event.metaKey || navigationBusy) return;
+        const focused = document.activeElement || document.body;
+        const onRow = focused.matches('.tree-node');
+        // Elsewhere, such as in the details, these keys scroll or work a control.
+        if (!onRow && focused !== document.body) return;
+        const current = onRow ? focused : document.querySelector('.tree-node.selected');
+        if (!current) return;
+
+        // Rows inside a collapsed branch or section stay in the document but have no box.
+        const rows = () => Array.from(document.querySelectorAll('.tree-node'))
+            .filter(node => node === current || isShown(node));
+        const move = node => {
+            if (!node) return;
+            selectNode($(node));
+            focusRow(node);
+        };
+        const expandable = current.classList.contains('has-children');
+        const expanded = current.classList.contains('expanded');
 
         if (event.key === ' ') {
-            event.preventDefault();
-            if (selectedNode.classList.contains('has-children')) {
-                const icon = selectedNode.querySelector('.expand-icon');
-                if (icon) icon.click();
-            }
+            if (expandable) toggleNode($(current));
         } else if (event.key === 'ArrowRight') {
-            event.preventDefault();
-            if (selectedNode.classList.contains('has-children') && selectedNode.classList.contains('collapsed')) {
-                const icon = selectedNode.querySelector('.expand-icon');
-                if (icon) icon.click();
-            }
+            if (expandable && !expanded) toggleNode($(current));
+            else if (expanded) move([...current.querySelectorAll('.tree-node')].find(isShown));
         } else if (event.key === 'ArrowLeft') {
-            event.preventDefault();
-            if (selectedNode.classList.contains('has-children') && selectedNode.classList.contains('expanded')) {
-                const icon = selectedNode.querySelector('.expand-icon');
-                if (icon) icon.click();
-            }
+            if (expanded) toggleNode($(current));
+            else move(current.parentElement.closest('.tree-node'));
         } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-            event.preventDefault();
-            // Rows inside a collapsed branch or section stay in the document but have no box.
-            const rows = Array.from(document.querySelectorAll('.tree-node'))
-                .filter(node => node === selectedNode || node.getClientRects().length);
-            const row = rows[rows.indexOf(selectedNode) + (event.key === 'ArrowDown' ? 1 : -1)];
-            row?.querySelector('.node-content').click();
+            const all = rows();
+            move(all[all.indexOf(current) + (event.key === 'ArrowDown' ? 1 : -1)]);
+        } else if (onRow && event.key === 'Home') {
+            move(rows()[0]);
+        } else if (onRow && event.key === 'End') {
+            move(rows().at(-1));
+        } else if (onRow && event.key === 'Enter') {
+            showDetails(selectNode($(current)));
+        } else {
+            return;
         }
+        event.preventDefault();
     });
 }
 
@@ -1203,8 +1306,7 @@ async function restoreHistory(state, initial = false) {
                     showSiblingsRowContext(row);
                     if (!siblings.open) hideSiblingsRowContext(row);
                 }
-                root.toggle(section.open);
-                $('#' + SECTIONS[type].sectionId + ' .section-chevron').toggleClass('collapsed', !section.open);
+                setSectionOpen(type, section.open);
             }
             if (snapshot.selection?.detailOnly) {
                 await loadAndSelectNode(snapshot.selection.path[0], snapshot.selection.type, generation);
@@ -1338,15 +1440,9 @@ function renderSearchResults(query, [classData, propData]) {
     if (classMatches.length > 0) {
         renderFilteredTree(classData.tree, classRoot, 'class', query);
         classSec.style.display = '';
-        // Ensure section is expanded
-        const classChevron = classSec.querySelector('.section-chevron');
-        if (classChevron) classChevron.classList.remove('collapsed');
-        classRoot.style.display = '';
+        setSectionOpen('class', true);
     } else {
-        // Collapse empty class section
-        classRoot.style.display = 'none';
-        const classChevron = classSec.querySelector('.section-chevron');
-        if (classChevron) classChevron.classList.add('collapsed');
+        setSectionOpen('class', false);
     }
 
     // Render property section
@@ -1356,13 +1452,9 @@ function renderSearchResults(query, [classData, propData]) {
     if (propMatches.length > 0) {
         renderFilteredTree(propData.tree, propRoot, 'property', query);
         propSec.style.display = '';
-        const propChevron = propSec.querySelector('.section-chevron');
-        if (propChevron) propChevron.classList.remove('collapsed');
-        propRoot.style.display = '';
+        setSectionOpen('property', true);
     } else {
-        propRoot.style.display = 'none';
-        const propChevron = propSec.querySelector('.section-chevron');
-        if (propChevron) propChevron.classList.add('collapsed');
+        setSectionOpen('property', false);
     }
 
     // Update count badges
@@ -1415,8 +1507,10 @@ function renderFilteredNode(nodeId, treeData, container, sectionType) {
 
     // Show preferred label annotation when match is via preferred_label
     let labelHtml = node.label;
+    let labelText = node.label;
     if (node.is_match && node.preferred_label && node.match_field === 'preferred_label') {
         labelHtml += ' <span class="preflabel-annotation">(' + node.preferred_label + ')</span>';
+        labelText += ' (' + node.preferred_label + ')';
     }
 
     const li = document.createElement('li');
@@ -1425,6 +1519,7 @@ function renderFilteredNode(nodeId, treeData, container, sectionType) {
     li.dataset.type = sectionType;
     li.innerHTML = '<div class="node-content">' + expandIcon + '<span class="node-label">' + labelHtml + '</span></div>' +
         (hasChildren ? '<ul class="children-container" style="display:' + (isExpanded ? 'block' : 'none') + ';"></ul>' : '');
+    describeRow(li, labelText, hasChildren, isExpanded);
     container.appendChild(li);
 
     if (hasChildren) {
@@ -1496,9 +1591,8 @@ async function clearFilterMode(generation) {
         const root = document.getElementById(cfg.rootListId);
         root.innerHTML = '';
         delete root.dataset.loaded;
-        root.style.display = '';
         document.getElementById(cfg.sectionId).style.display = '';
-        document.querySelector('#' + cfg.sectionId + ' .section-chevron').classList.remove('collapsed');
+        setSectionOpen(type, true);
         renderLoadedChildren('#', $(root), type, roots[index]);
     });
 }

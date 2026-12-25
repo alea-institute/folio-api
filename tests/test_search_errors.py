@@ -90,6 +90,34 @@ def test_semantic_search_with_an_llm_reaches_it(client, monkeypatch, path):
     assert response.json()["results"][0][1] == 9
 
 
+class FailingLLM:
+    """A provider that is configured but cannot answer: outage, quota, bad key."""
+
+    async def json_async(self, *_, **__):
+        raise ConnectionError("provider secret-internal-host refused the request")
+
+
+@pytest.mark.parametrize("path", LLM_ROUTES)
+def test_semantic_search_whose_provider_fails_is_unavailable(client, monkeypatch, path):
+    monkeypatch.setattr(client.app.state.folio, "llm", FailingLLM())
+    response = client.get(path, params={"query": "tenant"})
+    assert response.status_code == 503, response.text
+    assert response.json() == {
+        "detail": "The AI search provider did not answer. Try again later, "
+        "or use /search/label or /search/prefix instead."
+    }
+
+
+def test_other_errors_in_a_semantic_route_are_not_hidden(client, monkeypatch):
+    async def broken(self, *_, **__):
+        raise KeyError("a defect, not an outage")
+
+    monkeypatch.setattr(client.app.state.folio, "llm", object())
+    monkeypatch.setattr(FOLIO, "search_by_llm", broken)
+    response = client.get(LLM_ROUTES[0], params={"query": "tenant"})
+    assert response.status_code == 500
+
+
 def test_expanded_search_still_falls_back_without_an_llm(client):
     response = client.get("/search/llm/expanded", params={"query": "tenant"})
     assert response.status_code == 200, response.text

@@ -5,7 +5,7 @@ Info routes for the API.
 # imports
 
 # packages
-from fastapi import APIRouter, Request, status
+from fastapi import APIRouter, Request, Response, status
 from folio import FOLIO
 
 # project
@@ -44,7 +44,8 @@ router = APIRouter(prefix="/info", tags=["info"])
             },
         },
         status.HTTP_503_SERVICE_UNAVAILABLE: {
-            "description": "API service is currently unavailable",
+            "description": "No ontology is loaded",
+            "model": HealthResponse,
             "content": {
                 "application/json": {
                     "example": {"status": "unhealthy", "folio_graph": None}
@@ -53,7 +54,7 @@ router = APIRouter(prefix="/info", tags=["info"])
         },
     },
 )
-async def health(request: Request) -> HealthResponse:
+async def health(request: Request, response: Response) -> HealthResponse:
     """
     Check the health status of the API and retrieve information about the FOLIO ontology graph.
 
@@ -69,7 +70,7 @@ async def health(request: Request) -> HealthResponse:
 
     HTTP Status Codes:
     - 200 OK: API is healthy and operational
-    - 503 Service Unavailable: API service is currently unavailable (not implemented yet)
+    - 503 Service Unavailable: No ontology is loaded, so no lookup or search can succeed
 
     Example response:
     ```json
@@ -89,13 +90,16 @@ async def health(request: Request) -> HealthResponse:
     ```
     """
     folio: FOLIO = request.app.state.folio
+    if len(folio) == 0:
+        response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+        return HealthResponse(status="unhealthy", folio_graph=None)
     return HealthResponse(
         status="healthy",
         folio_graph=FOLIOGraphInfo(
             num_classes=len(folio),
             num_properties=len(folio.object_properties),
-            title=folio.title,
-            description=folio.description,
+            title=folio.title or "",
+            description=folio.description or "",
             source_type=folio.source_type,
             http_url=folio.http_url,
             github_repo_owner=folio.github_repo_owner,

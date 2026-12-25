@@ -20,6 +20,7 @@ to the per-field check.
 
 from __future__ import annotations
 
+import operator
 import threading
 import unicodedata
 import weakref
@@ -135,20 +136,24 @@ class LabelIndex:
     """Per-FOLIO-instance haystacks for classes with usable labels and properties."""
 
     def __init__(self, folio: FOLIO):
-        self._classes_ref = folio.classes
-        self._class_count = len(folio.classes)
-        self._properties_ref = folio.object_properties
-        self._property_count = len(folio.object_properties)
+        self._counts, self._marks = self._describe(folio)
         self.classes = _Haystacks(folio.classes, skip_empty=True)
         self.properties = _Haystacks(folio.object_properties)
 
+    @staticmethod
+    def _describe(folio: FOLIO) -> tuple[list[int], list]:
+        """Lengths of both lists, and the lists with the entities at their ends.
+
+        ``FOLIO.refresh()`` refills the same list, often to the same length, but
+        always with new objects.
+        """
+        lists = (folio.classes, folio.object_properties)
+        marks = [mark for items in lists for mark in (items, *items[:1], *items[-1:])]
+        return [len(items) for items in lists], marks
+
     def is_current(self, folio: FOLIO) -> bool:
-        return (
-            folio.classes is self._classes_ref
-            and len(folio.classes) == self._class_count
-            and folio.object_properties is self._properties_ref
-            and len(folio.object_properties) == self._property_count
-        )
+        counts, marks = self._describe(folio)
+        return counts == self._counts and all(map(operator.is_, marks, self._marks))
 
 
 _indexes: "weakref.WeakKeyDictionary[FOLIO, LabelIndex]" = weakref.WeakKeyDictionary()
@@ -158,8 +163,8 @@ _lock = threading.Lock()
 def get_label_index(folio: FOLIO) -> LabelIndex:
     """Return the (lazily built, cached) index for this ontology instance.
 
-    Rebuilt if the instance's class/property lists were replaced or resized
-    (e.g. ``FOLIO.refresh()``).
+    Rebuilt if the instance's class/property lists were replaced, resized, or
+    refilled in place (e.g. ``FOLIO.refresh()``).
     """
     index = _indexes.get(folio)
     if index is not None and index.is_current(folio):
