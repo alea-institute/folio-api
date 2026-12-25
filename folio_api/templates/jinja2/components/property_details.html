@@ -1,4 +1,4 @@
-{% from "components/ontology_link.html" import ontology_link %}{% if prop_data %}
+{% from "components/ontology_link.html" import ontology_link %}{% from "components/download_links.html" import entity_actions %}{% if prop_data %}
 <section class="card animate-fade-in mb-6 border-t-4 border-[--color-primary]">
     <div class="flex justify-between items-start">
         <div>
@@ -20,6 +20,9 @@
                     </svg>
                 </button>
             </div>
+            {% if ontology_key|default("folio") == "folio" %}
+            {{ entity_actions(prop_data.iri, prop_data.label|strip_folio_prefix, prop_data.iri|entity_href("property")) }}
+            {% endif %}
         </div>
     </div>
     
