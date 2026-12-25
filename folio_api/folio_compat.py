@@ -127,3 +127,15 @@ def warm_search_indices(folio: FOLIO, logger: logging.Logger | None = None) -> f
     elapsed = time.perf_counter() - start
     log.info("FOLIO search indices warmed in %.2fs", elapsed)
     return elapsed
+
+
+def classes_by_definition(folio, query: str) -> list:
+    """Up to ten classes whose definitions fit the query best, best first.
+
+    A single letter, such as the "a" in "leases a house", says nothing about
+    meaning, yet it would match every definition that holds it.
+    """
+    words = [word for word in tokenize_words(query) if not (len(word) == 1 and word.isascii())]
+    if not words:
+        return []
+    return [owl_class for owl_class, _ in ranked_results(folio.search_by_definition, " ".join(words))]

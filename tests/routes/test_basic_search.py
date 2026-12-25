@@ -101,6 +101,16 @@ def test_no_match_says_so_and_escapes_the_query(get, query):
     assert "<b>zzzz" not in response.text
 
 
+def test_words_of_a_definition_find_the_class(get):
+    page = Page(get("/search", q="leases or lets a property").text)
+    assert "No name matches “leases or lets a property”." in page.words
+    assert "/R8pNPutX0TN6DlEqkyZuxSw/html" in page.links
+
+
+def test_a_name_match_leaves_definitions_out(get):
+    assert "These definitions come closest" not in Page(get("/search", q="lessor").text).words
+
+
 @pytest.mark.parametrize("params", [{}, {"q": ""}, {"q": "  "}])
 def test_an_empty_search_explains_the_form(get, params):
     response = get("/search", **params)
