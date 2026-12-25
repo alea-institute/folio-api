@@ -53,6 +53,37 @@ class TreeKeyboardBrowserTests(ExplorerBrowserCase):
         await expect(self.node("c-alpha")).to_be_hidden()
         await expect(self.item("Concept Topics")).to_have_attribute("aria-expanded", "false")
 
+    async def test_a_reader_can_skip_the_tree_to_reach_the_details(self):
+        await self.open()
+        await self.search("alpha")
+        address = self.page.url
+        skip = self.page.get_by_role("link", name="Skip to details")
+        await self.page.locator("#class-section .section-header").focus()
+        await self.press("Shift+Tab")
+        await expect(skip).to_be_focused()
+        box = await skip.bounding_box()
+        self.assertGreater(box["height"], 20)
+        await self.press("Enter")
+        await expect(self.page.locator("#tab-details")).to_be_focused()
+        await expect(self.page.locator("#tab-details")).to_be_in_viewport()
+        self.assertEqual(self.page.url, address)
+        box = await skip.bounding_box()
+        self.assertLessEqual(box["height"], 1)
+        await self.press("Tab")
+        await expect(self.page.locator("#class-details :focus")).to_have_count(1)
+
+    async def test_showing_siblings_keeps_the_focus(self):
+        await self.open()
+        await self.search("alpha")
+        button = self.page.locator("#class-tree-root .siblings-toggle").first
+        await button.focus()
+        await self.press("Enter")
+        await expect(button).to_have_text("Hide siblings")
+        await expect(button).to_be_focused()
+        await self.press("Enter")
+        await expect(button).to_contain_text("siblings")
+        await expect(button).to_be_focused()
+
     async def test_home_end_and_space(self):
         await self.open()
         await self.item("Other Concept Topics").focus()
