@@ -172,7 +172,7 @@ async def get_document_artifact(request: Request, max_depth: BranchDepth = 1) ->
 
 @router.get("/engagement_terms", tags=["taxonomy"], response_model=OWLClassList)
 async def get_engagement_terms(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
-    """List the classes below Engagement Terms, down to `max_depth` levels."""
+    """List the classes below Engagement Attributes, down to `max_depth` levels."""
     folio: FOLIO = request.app.state.folio
     return OWLClassList(classes=unique_classes(folio.get_engagement_terms(max_depth=max_depth)))
 

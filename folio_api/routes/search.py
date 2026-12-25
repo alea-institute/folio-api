@@ -518,7 +518,7 @@ async def search_document_artifacts(
 async def search_engagement_terms(
     request: Request, query: SearchText, max_depth: BranchDepth = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
-    """Find the classes below Engagement Terms that fit the text, with a score for each, using an LLM."""
+    """Find the classes below Engagement Attributes that fit the text, with a score for each, using an LLM."""
     # check query length
     if not query_length_check(query):
         return OWLSearchResults(results=[])
