@@ -71,6 +71,14 @@ DEFAULT_EXEMPT_PREFIXES: list[str] = [
     "/favicon.ico",
 ]
 
+# Headers set below that tell a client how long to wait
+RATE_LIMIT_HEADERS: list[str] = [
+    "Retry-After",
+    "X-RateLimit-Limit",
+    "X-RateLimit-Remaining",
+    "X-RateLimit-Reset",
+]
+
 # Socket-peer networks from which we accept X-Forwarded-For as proxy-written.
 # These cover every topology we deploy: docker bridge/compose networks
 # (RFC 1918), Coolify/Traefik overlay nets, CGNAT (100.64/10), loopback for

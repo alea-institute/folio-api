@@ -45,7 +45,7 @@ from folio_api.ontologies import (
     OntologyRegistry, build_property_children, entity_href, make_folio_entry,
 )
 from folio_api.query_normalization import QueryNormalizationMiddleware
-from folio_api.rate_limit import RateLimitConfig, RateLimitMiddleware
+from folio_api.rate_limit import RATE_LIMIT_HEADERS, RateLimitConfig, RateLimitMiddleware
 from folio_api.response_cache import DEFAULT_MAX_BYTES, ResponseCacheMiddleware
 from folio_api.openapi_docs import RATE_LIMITED
 
@@ -380,6 +380,8 @@ def get_app() -> FastAPI:
         allow_credentials=False,
         allow_methods=["*"],
         allow_headers=["*"],
+        # Browsers hide every other header from a page on another origin.
+        expose_headers=RATE_LIMIT_HEADERS,
     )
 
     # Mount static files with appropriate cache headers
