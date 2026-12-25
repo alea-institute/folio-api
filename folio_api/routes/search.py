@@ -4,6 +4,7 @@ Search routes.
 
 # imports
 import re
+from collections.abc import AsyncIterator
 from typing import Annotated, List, Literal
 
 # packages
@@ -31,6 +32,11 @@ LLM_UNAVAILABLE_DETAIL = (
     "Use /search/label or /search/prefix instead."
 )
 
+LLM_FAILED_DETAIL = (
+    "The AI search provider did not answer. Try again later, "
+    "or use /search/label or /search/prefix instead."
+)
+
 
 def query_length_check(query: str) -> bool:
     """
@@ -45,9 +51,9 @@ def query_length_check(query: str) -> bool:
     return MIN_QUERY_LENGTH <= len(query) <= MAX_QUERY_LENGTH
 
 
-def require_llm(request: Request, query: str) -> None:
+async def require_llm(request: Request, query: str) -> AsyncIterator[None]:
     """
-    Reject a semantic search when this server has no LLM provider configured.
+    Answer 503 when a semantic search has no LLM provider, or its provider fails.
 
     Queries outside the length limits still reach the route, which answers them
     with an empty list and never calls the LLM.
@@ -57,6 +63,14 @@ def require_llm(request: Request, query: str) -> None:
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=LLM_UNAVAILABLE_DETAIL,
         )
+    try:
+        yield
+    except RuntimeError as exc:
+        # FOLIO logs the provider's error and raises only this type for it.
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=LLM_FAILED_DETAIL,
+        ) from exc
 
 
 # semantic search routes that cannot answer without an LLM
@@ -64,7 +78,7 @@ llm_router = APIRouter(
     dependencies=[Depends(require_llm)],
     responses={
         status.HTTP_503_SERVICE_UNAVAILABLE: {
-            "description": "No LLM provider is configured on this server",
+            "description": "No LLM provider is configured, or the provider failed",
             "content": {
                 "application/json": {"example": {"detail": LLM_UNAVAILABLE_DETAIL}}
             },
