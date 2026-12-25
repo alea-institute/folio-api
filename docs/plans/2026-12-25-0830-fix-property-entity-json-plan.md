@@ -28,7 +28,7 @@ The route serializes every entity through the class model. A property therefore 
 
 ## Planning Contract
 
-KTD1. Extend the class model with the property fields. Rejected: returning the library's property model, which would remove twelve class-shaped fields that clients may read.
+KTD1. Extend the class model with the property fields. Rejected: returning the library's property model, which would remove sixteen class-shaped fields that clients may read.
 
 KTD2. Declare the response as either model. Rejected: adding empty property fields to every class.
 
