@@ -4,9 +4,10 @@ Taxonomy routes for the FOLIO API.
 
 # imports
 from pathlib import Path
+from typing import Annotated
 
 # packages
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, Depends, Query, Request, status
 from folio import FOLIO, FOLIO_TYPE_IRIS, OWLClass
 from starlette.responses import Response, JSONResponse, RedirectResponse
 from fastapi.responses import HTMLResponse
@@ -24,6 +25,7 @@ from folio_api.models.answers import (
 from folio_api.openapi_docs import (
     EXPLORER_REDIRECT, ONTOLOGY_PARAMETER, answer, tree_responses,
 )
+from folio_api.parameters import BranchDepth, EntityPath, NodeId, TreeSearchText
 from folio_api.ontologies import (
     OWL_THING, ROOT_CLASS_IRI_IDS, OntologyEntry, get_ontology, resolve_class, tree_redirect_url,
 )
@@ -63,7 +65,7 @@ router = APIRouter(prefix="/taxonomy", tags=["taxonomy"])
         },
     },
 )
-async def get_actor_player(request: Request, max_depth: int = 1) -> OWLClassList:
+async def get_actor_player(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
     """
     Retrieve all classes of type 'Actor Player' from the FOLIO ontology.
 
@@ -123,7 +125,7 @@ async def get_actor_player(request: Request, max_depth: int = 1) -> OWLClassList
     summary="Get Area of Law Classes",
     description="Retrieve all Area of Law classes from the FOLIO ontology with optional traversal depth",
 )
-async def get_area_of_law(request: Request, max_depth: int = 1) -> OWLClassList:
+async def get_area_of_law(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
     """
     Get all classes of type Area of Law.
 
@@ -139,7 +141,7 @@ async def get_area_of_law(request: Request, max_depth: int = 1) -> OWLClassList:
 
 
 @router.get("/asset_type", tags=["taxonomy"], response_model=OWLClassList)
-async def get_asset_type(request: Request, max_depth: int = 1) -> OWLClassList:
+async def get_asset_type(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
     """
     Get all classes of type Asset Type.
 
@@ -156,7 +158,7 @@ async def get_asset_type(request: Request, max_depth: int = 1) -> OWLClassList:
 
 @router.get("/communication_modality", tags=["taxonomy"], response_model=OWLClassList)
 async def get_communication_modality(
-    request: Request, max_depth: int = 1
+    request: Request, max_depth: BranchDepth = 1
 ) -> OWLClassList:
     """
     Get all classes of type Communication Modality.
@@ -175,7 +177,7 @@ async def get_communication_modality(
 
 
 @router.get("/currency", tags=["taxonomy"], response_model=OWLClassList)
-async def get_currency(request: Request, max_depth: int = 1) -> OWLClassList:
+async def get_currency(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
     """
     Get all classes of type Currency.
 
@@ -191,7 +193,7 @@ async def get_currency(request: Request, max_depth: int = 1) -> OWLClassList:
 
 
 @router.get("/data_format", tags=["taxonomy"], response_model=OWLClassList)
-async def get_data_format(request: Request, max_depth: int = 1) -> OWLClassList:
+async def get_data_format(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
     """
     Get all classes of type Data Format.
 
@@ -207,7 +209,7 @@ async def get_data_format(request: Request, max_depth: int = 1) -> OWLClassList:
 
 
 @router.get("/document_artifact", tags=["taxonomy"], response_model=OWLClassList)
-async def get_document_artifact(request: Request, max_depth: int = 1) -> OWLClassList:
+async def get_document_artifact(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
     """
     Get all classes of type Document Artifact.
 
@@ -223,7 +225,7 @@ async def get_document_artifact(request: Request, max_depth: int = 1) -> OWLClas
 
 
 @router.get("/engagement_terms", tags=["taxonomy"], response_model=OWLClassList)
-async def get_engagement_terms(request: Request, max_depth: int = 1) -> OWLClassList:
+async def get_engagement_terms(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
     """
     Get all classes of type Engagement Terms.
 
@@ -239,7 +241,7 @@ async def get_engagement_terms(request: Request, max_depth: int = 1) -> OWLClass
 
 
 @router.get("/event", tags=["taxonomy"], response_model=OWLClassList)
-async def get_event(request: Request, max_depth: int = 1) -> OWLClassList:
+async def get_event(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
     """
     Get all classes of type Event.
 
@@ -255,7 +257,7 @@ async def get_event(request: Request, max_depth: int = 1) -> OWLClassList:
 
 
 @router.get("/forums_venues", tags=["taxonomy"], response_model=OWLClassList)
-async def get_forums_venues(request: Request, max_depth: int = 1) -> OWLClassList:
+async def get_forums_venues(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
     """
     Get all classes of type Forums Venues.
 
@@ -271,7 +273,7 @@ async def get_forums_venues(request: Request, max_depth: int = 1) -> OWLClassLis
 
 
 @router.get("/governmental_body", tags=["taxonomy"], response_model=OWLClassList)
-async def get_governmental_body(request: Request, max_depth: int = 1) -> OWLClassList:
+async def get_governmental_body(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
     """
     Get all classes of type Governmental Body.
 
@@ -287,7 +289,7 @@ async def get_governmental_body(request: Request, max_depth: int = 1) -> OWLClas
 
 
 @router.get("/industry", tags=["taxonomy"], response_model=OWLClassList)
-async def get_industry(request: Request, max_depth: int = 1) -> OWLClassList:
+async def get_industry(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
     """
     Get all classes of type Industry.
 
@@ -303,7 +305,7 @@ async def get_industry(request: Request, max_depth: int = 1) -> OWLClassList:
 
 
 @router.get("/language", tags=["taxonomy"], response_model=OWLClassList)
-async def get_language(request: Request, max_depth: int = 1) -> OWLClassList:
+async def get_language(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
     """
     Get all classes of type Language.
 
@@ -319,7 +321,7 @@ async def get_language(request: Request, max_depth: int = 1) -> OWLClassList:
 
 
 @router.get("/legal_authorities", tags=["taxonomy"], response_model=OWLClassList)
-async def get_legal_authorities(request: Request, max_depth: int = 1) -> OWLClassList:
+async def get_legal_authorities(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
     """
     Get all classes of type Legal Authorities.
 
@@ -335,7 +337,7 @@ async def get_legal_authorities(request: Request, max_depth: int = 1) -> OWLClas
 
 
 @router.get("/legal_entity", tags=["taxonomy"], response_model=OWLClassList)
-async def get_legal_entity(request: Request, max_depth: int = 1) -> OWLClassList:
+async def get_legal_entity(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
     """
     Get all classes of type Legal Entity.
 
@@ -351,7 +353,7 @@ async def get_legal_entity(request: Request, max_depth: int = 1) -> OWLClassList
 
 
 @router.get("/location", tags=["taxonomy"], response_model=OWLClassList)
-async def get_location(request: Request, max_depth: int = 1) -> OWLClassList:
+async def get_location(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
     """
     Get all classes of type Location.
 
@@ -367,7 +369,7 @@ async def get_location(request: Request, max_depth: int = 1) -> OWLClassList:
 
 
 @router.get("/matter_narrative", tags=["taxonomy"], response_model=OWLClassList)
-async def get_matter_narrative(request: Request, max_depth: int = 1) -> OWLClassList:
+async def get_matter_narrative(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
     """
     Get all classes of type Matter Narrative.
 
@@ -384,7 +386,7 @@ async def get_matter_narrative(request: Request, max_depth: int = 1) -> OWLClass
 
 @router.get("/matter_narrative_format", tags=["taxonomy"], response_model=OWLClassList)
 async def get_matter_narrative_format(
-    request: Request, max_depth: int = 1
+    request: Request, max_depth: BranchDepth = 1
 ) -> OWLClassList:
     """
     Get all classes of type Matter Narrative Format.
@@ -403,7 +405,7 @@ async def get_matter_narrative_format(
 
 
 @router.get("/objectives", tags=["taxonomy"], response_model=OWLClassList)
-async def get_objectives(request: Request, max_depth: int = 1) -> OWLClassList:
+async def get_objectives(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
     """
     Get all classes of type Objectives.
 
@@ -419,7 +421,7 @@ async def get_objectives(request: Request, max_depth: int = 1) -> OWLClassList:
 
 
 @router.get("/service", tags=["taxonomy"], response_model=OWLClassList)
-async def get_service(request: Request, max_depth: int = 1) -> OWLClassList:
+async def get_service(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
     """
     Get all classes of type Service.
 
@@ -436,7 +438,7 @@ async def get_service(request: Request, max_depth: int = 1) -> OWLClassList:
 
 @router.get("/standards_compatibility", tags=["taxonomy"], response_model=OWLClassList)
 async def get_standards_compatibility(
-    request: Request, max_depth: int = 1
+    request: Request, max_depth: BranchDepth = 1
 ) -> OWLClassList:
     """
     Get all classes of type Standards Compatibility.
@@ -455,7 +457,7 @@ async def get_standards_compatibility(
 
 
 @router.get("/status", tags=["taxonomy"], response_model=OWLClassList)
-async def get_status(request: Request, max_depth: int = 1) -> OWLClassList:
+async def get_status(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
     """
     Get all classes of type Status.
 
@@ -471,7 +473,7 @@ async def get_status(request: Request, max_depth: int = 1) -> OWLClassList:
 
 
 @router.get("/system_identifiers", tags=["taxonomy"], response_model=OWLClassList)
-async def get_system_identifiers(request: Request, max_depth: int = 1) -> OWLClassList:
+async def get_system_identifiers(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
     """
     Get all classes of type System Identifiers.
 
@@ -556,7 +558,10 @@ async def list_branches(request: Request) -> JSONResponse:
     openapi_extra=ONTOLOGY_PARAMETER,
 )
 async def get_tree_data(
-    request: Request, node_id: str = "#", max_depth: int = 1,
+    request: Request, node_id: NodeId = "#",
+    max_depth: Annotated[
+        int, Query(deprecated=True, description="Ignored. The answer is always one level.")
+    ] = 1,
     entry: OntologyEntry = Depends(get_ontology),
 ) -> JSONResponse:
     """
@@ -569,7 +574,7 @@ async def get_tree_data(
     Args:
         request (Request): FastAPI request object
         node_id (str): The ID of the node to get children for (default: "#" for root)
-        max_depth (int): Maximum depth to traverse when getting children
+        max_depth (int): Ignored; kept for existing clients
 
     Returns:
         JSONResponse: A list of nodes in jsTree format
@@ -655,7 +660,7 @@ async def get_tree_data(
     openapi_extra=ONTOLOGY_PARAMETER,
 )
 async def get_node_data(
-    request: Request, iri: str,
+    request: Request, iri: EntityPath,
     entry: OntologyEntry = Depends(get_ontology),
 ) -> JSONResponse:
     """
@@ -833,7 +838,7 @@ def _path_from_root(folio: FOLIO, owl_class: OWLClass, root_iris) -> list[OWLCla
     openapi_extra=ONTOLOGY_PARAMETER,
 )
 async def get_path_to_node(
-    request: Request, iri: str,
+    request: Request, iri: EntityPath,
     entry: OntologyEntry = Depends(get_ontology),
 ) -> JSONResponse:
     """
@@ -884,7 +889,7 @@ async def get_path_to_node(
     openapi_extra=ONTOLOGY_PARAMETER,
 )
 async def search_taxonomy_tree(
-    request: Request, query: str,
+    request: Request, query: TreeSearchText,
     entry: OntologyEntry = Depends(get_ontology),
 ) -> JSONResponse:
     """
@@ -1048,7 +1053,7 @@ async def search_taxonomy_tree(
     include_in_schema=False,  # Hide from API docs
 )
 async def get_class_details_html(
-    request: Request, iri: str,
+    request: Request, iri: EntityPath,
     entry: OntologyEntry = Depends(get_ontology),
 ) -> Response:
     """

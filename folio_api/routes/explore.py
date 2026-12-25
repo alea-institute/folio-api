@@ -12,6 +12,7 @@ from folio_api.errors import not_found
 from folio_api.models.answers import EntityGraph
 from folio_api.openapi_docs import GRAPH_ENTITY_NOT_FOUND, answer
 from folio_api.ontologies import canon_status_message, requested_ontology
+from folio_api.parameters import EntityPath
 from folio import FOLIO, OWLClass, OWLObjectProperty
 from starlette.responses import JSONResponse, Response
 
@@ -303,8 +304,12 @@ def _build_children_payload(folio, entity, etype, property_children):
 )
 async def get_entity_graph(
     request: Request,
-    iri: str,
-    mode: str = Query("ancestors", regex="^(ancestors|children)$"),
+    iri: EntityPath,
+    mode: str = Query(
+        "ancestors",
+        regex="^(ancestors|children)$",
+        description="`ancestors` for the entries above, `children` for those directly below",
+    ),
 ) -> JSONResponse:
     folio: FOLIO = request.app.state.folio
     property_children = getattr(request.app.state, "property_children", {})

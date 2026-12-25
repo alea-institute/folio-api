@@ -3,7 +3,9 @@ Connection routes for the FOLIO API — find semantic triples between concepts.
 """
 
 # packages
-from fastapi import APIRouter, Request, status
+from typing import Annotated
+
+from fastapi import APIRouter, Query, Request, status
 from folio import FOLIO
 from folio_api.errors import not_found
 from folio_api.models.answers import TripleList
@@ -39,9 +41,14 @@ def _stored_label(folio: FOLIO, name: str) -> str:
 )
 async def find_connections(
     request: Request,
-    subject: str,
-    property: str | None = None,
-    object: str | None = None,
+    subject: Annotated[str, Query(description="Class identifier or IRI")],
+    property: Annotated[
+        str | None,
+        Query(description="Property name or IRI. The `folio:` prefix is optional."),
+    ] = None,
+    object: Annotated[
+        str | None, Query(description="Class identifier or IRI")
+    ] = None,
 ) -> JSONResponse:
     """Find semantic connections (triples) for a given subject concept.
 
