@@ -5,6 +5,7 @@ They change nothing at run time. Each names an answer that the route already giv
 
 from typing import Any
 
+from pydantic import BaseModel
 from starlette.responses import JSONResponse, Response
 
 from folio_api.errors import ErrorResponse, error_body
@@ -33,6 +34,11 @@ def json_error(description: str, **examples: dict) -> dict[str, Any]:
     # answer, such as XML.
     content["schema"] = ErrorResponse.model_json_schema()
     return {"description": description, "content": {"application/json": content}}
+
+
+def answer(model: type[BaseModel], description: str) -> dict[int | str, dict[str, Any]]:
+    """Describe the 200 answer of a route that builds its JSON by hand."""
+    return {200: {"model": model, "description": description}}
 
 
 def _not_found(description: str, example: dict) -> dict[int | str, dict[str, Any]]:

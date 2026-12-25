@@ -103,9 +103,9 @@ llm_router = APIRouter(
                     "example": {
                         "classes": [
                             {
-                                "iri": "8H5wUAUQ0N9s4hHaF2cNO8k",
-                                "label": "Contract",
-                                "definition": "A legally binding agreement between two or more parties.",
+                                "iri": "https://folio.openlegalstandard.org/RBPQXNYlLOe2ILlrQXwUo0M",
+                                "label": "Contract Formation",
+                                "definition": "Contract Formation is the event when a contract is formed and fully executed, meeting all legal requirements necessary for it to be binding and enforceable. This includes the elements of offer, acceptance, consideration, mutual assent, and legality of purpose.",
                             }
                         ]
                     }
@@ -142,7 +142,7 @@ async def search_prefix(
     - Exploring related concepts in the ontology
 
     Example queries:
-    - `Contract` would match "Contract", "Contractual Agreement", "Contract Breach", etc.
+    - `Contract` would match "Contract Formation", "Contract Formation", "Contract Breach", etc.
     - `Agr` would match "Agreement", "Agricultural Land", etc.
     - `law` would match "Law", "Lawyer", but also "Criminal Law", "Contract Law", etc.
 
@@ -159,9 +159,9 @@ async def search_prefix(
     {
       "classes": [
         {
-          "iri": "8H5wUAUQ0N9s4hHaF2cNO8k",
-          "label": "Contract",
-          "definition": "A legally binding agreement between two or more parties.",
+          "iri": "https://folio.openlegalstandard.org/RBPQXNYlLOe2ILlrQXwUo0M",
+          "label": "Contract Formation",
+          "definition": "Contract Formation is the event when a contract is formed and fully executed, meeting all legal requirements necessary for it to be binding and enforceable. This includes the elements of offer, acceptance, consideration, mutual assent, and legality of purpose.",
           ...
         },
         {...}
@@ -265,9 +265,9 @@ async def search_label(request: Request, query: str) -> OWLSearchResults:
       "results": [
         [
           {
-            "iri": "8H5wUAUQ0N9s4hHaF2cNO8k",
-            "label": "Contractual Agreement",
-            "definition": "A legally binding agreement between two or more parties.",
+            "iri": "https://folio.openlegalstandard.org/RBPQXNYlLOe2ILlrQXwUo0M",
+            "label": "Contract Formation",
+            "definition": "Contract Formation is the event when a contract is formed and fully executed, meeting all legal requirements necessary for it to be binding and enforceable. This includes the elements of offer, acceptance, consideration, mutual assent, and legality of purpose.",
             ...
           },
           95.0  // Relevance score (0-100)

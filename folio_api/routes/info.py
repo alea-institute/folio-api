@@ -31,6 +31,7 @@ router = APIRouter(prefix="/info", tags=["info"])
                         "status": "healthy",
                         "folio_graph": {
                             "num_classes": 1025,
+                            "num_properties": 175,
                             "title": "FOLIO Ontology",
                             "description": "Federated Open Legal Information Ontology",
                             "source_type": "github",
@@ -44,13 +45,9 @@ router = APIRouter(prefix="/info", tags=["info"])
             },
         },
         status.HTTP_503_SERVICE_UNAVAILABLE: {
-            "description": "No ontology is loaded",
+            # FastAPI drops nulls from an example, so words say what it would show.
+            "description": "No ontology is loaded: `folio_graph` is null",
             "model": HealthResponse,
-            "content": {
-                "application/json": {
-                    "example": {"status": "unhealthy", "folio_graph": None}
-                }
-            },
         },
     },
 )
@@ -78,6 +75,7 @@ async def health(request: Request, response: Response) -> HealthResponse:
         "status": "healthy",
         "folio_graph": {
             "num_classes": 1025,
+            "num_properties": 175,
             "title": "FOLIO Ontology",
             "description": "Federated Open Legal Information Ontology",
             "source_type": "github",

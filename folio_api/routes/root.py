@@ -13,8 +13,9 @@ from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse, Re
 # project
 from folio_api.models.owl import OWLPropertyEntity
 from folio_api.errors import not_found
+from folio_api.models.answers import LinkedData
 from folio_api.openapi_docs import (
-    ENTITY_NOT_FOUND, JSONLDResponse, MarkdownResponse, XMLResponse,
+    ENTITY_NOT_FOUND, JSONLDResponse, MarkdownResponse, XMLResponse, answer,
 )
 from folio_api.ontologies import find_by_trailing_identifier
 from folio_api.rendering import get_node_neighbors, get_property_neighbors, strip_folio_prefix
@@ -277,7 +278,7 @@ async def get_class_markdown(request: Request, iri: str) -> Response:
     summary="Get Class by IRI (JSON-LD)",
     description="Retrieves ontology class information by its IRI identifier in JSON-LD format",
     response_class=JSONLDResponse,
-    responses=ENTITY_NOT_FOUND,
+    responses={**answer(LinkedData, "The entry as JSON-LD"), **ENTITY_NOT_FOUND},
 )
 async def get_class_jsonld(request: Request, iri: str) -> JSONResponse:
     """

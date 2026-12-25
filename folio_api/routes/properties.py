@@ -14,7 +14,12 @@ from starlette.responses import HTMLResponse, Response, JSONResponse, RedirectRe
 from folio_api.rendering import get_property_neighbors, strip_folio_prefix
 
 from folio_api.errors import not_found
-from folio_api.openapi_docs import EXPLORER_REDIRECT, ONTOLOGY_PARAMETER, tree_responses
+from folio_api.models.answers import (
+    PropertyNode, PropertySummaryList, TreeLevel, TreePath, TreeSearchResult,
+)
+from folio_api.openapi_docs import (
+    EXPLORER_REDIRECT, ONTOLOGY_PARAMETER, answer, tree_responses,
+)
 from folio_api.ontologies import (
     HIDDEN_ROOT_PROPERTY_IRIS, OntologyEntry, find_by_trailing_identifier, get_ontology,
     resolve_property, tree_redirect_url,
@@ -107,6 +112,7 @@ def _get_child_properties(folio: FOLIO, parent_iri: str, property_children: dict
     summary="Get All Object Properties",
     description="Retrieve all OWL object properties from the FOLIO ontology",
     status_code=status.HTTP_200_OK,
+    responses=answer(PropertySummaryList, "Every object property"),
 )
 async def get_all_properties(request: Request) -> JSONResponse:
     """Get all OWL object properties defined in the FOLIO ontology.
@@ -208,7 +214,10 @@ async def explore_property_tree(request: Request) -> Response:
     summary="Get Property Tree Data",
     description="Get hierarchical data for the property tree view",
     status_code=status.HTTP_200_OK,
-    responses=tree_responses(),
+    responses={
+        **answer(TreeLevel, "Rows directly below the requested one"),
+        **tree_responses(),
+    },
     openapi_extra=ONTOLOGY_PARAMETER,
 )
 async def get_property_tree_data(
@@ -264,7 +273,10 @@ async def get_property_tree_data(
     summary="Get Single Property Node Data",
     description="Get detailed data for a single property node",
     status_code=status.HTTP_200_OK,
-    responses=tree_responses("Property"),
+    responses={
+        **answer(PropertyNode, "The property and its neighbors"),
+        **tree_responses("Property"),
+    },
     openapi_extra=ONTOLOGY_PARAMETER,
 )
 async def get_property_node_data(
@@ -370,7 +382,10 @@ async def get_property_node_data(
     summary="Get Path to Property Node",
     description="Get the complete path from root to a specific property in the tree",
     status_code=status.HTTP_200_OK,
-    responses=tree_responses("Property"),
+    responses={
+        **answer(TreePath, "Path from the root to the property"),
+        **tree_responses("Property"),
+    },
     openapi_extra=ONTOLOGY_PARAMETER,
 )
 async def get_property_path(
@@ -419,7 +434,10 @@ async def get_property_path(
     summary="Search Property Tree",
     description="Search for properties and return a filtered tree structure",
     status_code=status.HTTP_200_OK,
-    responses=tree_responses(),
+    responses={
+        **answer(TreeSearchResult, "Matches, and the tree that leads to them"),
+        **tree_responses(),
+    },
     openapi_extra=ONTOLOGY_PARAMETER,
 )
 async def search_property_tree(

@@ -18,7 +18,12 @@ from folio_api.label_index import get_label_index
 from folio_api.rendering import get_node_neighbors, strip_folio_prefix
 
 from folio_api.errors import not_found
-from folio_api.openapi_docs import EXPLORER_REDIRECT, ONTOLOGY_PARAMETER, tree_responses
+from folio_api.models.answers import (
+    BranchCounts, ClassNode, TreeLevel, TreePath, TreeSearchResult,
+)
+from folio_api.openapi_docs import (
+    EXPLORER_REDIRECT, ONTOLOGY_PARAMETER, answer, tree_responses,
+)
 from folio_api.ontologies import (
     OWL_THING, ROOT_CLASS_IRI_IDS, OntologyEntry, get_ontology, resolve_class, tree_redirect_url,
 )
@@ -42,31 +47,15 @@ router = APIRouter(prefix="/taxonomy", tags=["taxonomy"])
                     "example": {
                         "classes": [
                             {
-                                "iri": "kL8jH4gF2dS5aP9oI6uY3tR",
-                                "label": "Legal Person",
-                                "definition": "An entity recognized by the legal system as having legal rights and obligations.",
+                                "iri": "https://folio.openlegalstandard.org/R8eT1bTptg5J6ZfnwSUQYpf",
+                                "label": "Role in Document",
+                                "definition": "A \"Role in Document\" is a specific position or responsibility held by an individual, such as a Filer, Editor, or Author, in relation to a legal document or matter.",
                             },
                             {
-                                "iri": "7bN3mK6jH5gF1dS4aP8oI7u",
-                                "label": "Natural Person",
-                                "definition": "A human being, as distinguished from a legal entity created by law.",
+                                "iri": "https://folio.openlegalstandard.org/R9x6yqzHQfo3MF4rxIcPupm",
+                                "label": "Legal Services Provider",
+                                "definition": "A person or entity that is providing legal services to another person or entity",
                             },
-                        ]
-                    }
-                }
-            },
-        },
-        status.HTTP_422_UNPROCESSABLE_ENTITY: {
-            "description": "Validation error (e.g., invalid max_depth parameter)",
-            "content": {
-                "application/json": {
-                    "example": {
-                        "detail": [
-                            {
-                                "loc": ["query", "max_depth"],
-                                "msg": "value is not a valid integer",
-                                "type": "type_error.integer",
-                            }
                         ]
                     }
                 }
@@ -101,15 +90,15 @@ async def get_actor_player(request: Request, max_depth: int = 1) -> OWLClassList
     {
       "classes": [
         {
-          "iri": "kL8jH4gF2dS5aP9oI6uY3tR",
-          "label": "Legal Person",
-          "definition": "An entity recognized by the legal system as having legal rights and obligations.",
+          "iri": "https://folio.openlegalstandard.org/R8eT1bTptg5J6ZfnwSUQYpf",
+          "label": "Role in Document",
+          "definition": "A \"Role in Document\" is a specific position or responsibility held by an individual, such as a Filer, Editor, or Author, in relation to a legal document or matter.",
           ...
         },
         {
-          "iri": "7bN3mK6jH5gF1dS4aP8oI7u",
-          "label": "Natural Person",
-          "definition": "A human being, as distinguished from a legal entity created by law.",
+          "iri": "https://folio.openlegalstandard.org/R9x6yqzHQfo3MF4rxIcPupm",
+          "label": "Legal Services Provider",
+          "definition": "A person or entity that is providing legal services to another person or entity",
           ...
         },
         ...
@@ -504,6 +493,7 @@ async def get_system_identifiers(request: Request, max_depth: int = 1) -> OWLCla
     summary="List All Taxonomy Branches",
     description="List all 24 taxonomy branches with their number of top-level concepts",
     status_code=status.HTTP_200_OK,
+    responses=answer(BranchCounts, "Number of top-level concepts by branch name"),
 )
 async def list_branches(request: Request) -> JSONResponse:
     """List all taxonomy branches with their number of top-level concepts.
@@ -559,7 +549,10 @@ async def list_branches(request: Request) -> JSONResponse:
     summary="Get Taxonomy Tree Data",
     description="Get hierarchical data for the taxonomy tree view in jsTree format",
     status_code=status.HTTP_200_OK,
-    responses=tree_responses(),
+    responses={
+        **answer(TreeLevel, "Rows directly below the requested one"),
+        **tree_responses(),
+    },
     openapi_extra=ONTOLOGY_PARAMETER,
 )
 async def get_tree_data(
@@ -655,7 +648,10 @@ async def get_tree_data(
     summary="Get Single Node Data",
     description="Get detailed data for a single taxonomy node",
     status_code=status.HTTP_200_OK,
-    responses=tree_responses("Class"),
+    responses={
+        **answer(ClassNode, "The class and its neighbors"),
+        **tree_responses("Class"),
+    },
     openapi_extra=ONTOLOGY_PARAMETER,
 )
 async def get_node_data(
@@ -830,7 +826,10 @@ def _path_from_root(folio: FOLIO, owl_class: OWLClass, root_iris) -> list[OWLCla
     summary="Get Path to Node",
     description="Get the complete path from root to a specific node in the taxonomy tree",
     status_code=status.HTTP_200_OK,
-    responses=tree_responses("Class"),
+    responses={
+        **answer(TreePath, "Path from the root to the class"),
+        **tree_responses("Class"),
+    },
     openapi_extra=ONTOLOGY_PARAMETER,
 )
 async def get_path_to_node(
@@ -878,7 +877,10 @@ async def get_path_to_node(
     summary="Search Taxonomy Tree",
     description="Search for classes and return a filtered tree structure containing only matches and their ancestors",
     status_code=status.HTTP_200_OK,
-    responses=tree_responses(),
+    responses={
+        **answer(TreeSearchResult, "Matches, and the tree that leads to them"),
+        **tree_responses(),
+    },
     openapi_extra=ONTOLOGY_PARAMETER,
 )
 async def search_taxonomy_tree(
