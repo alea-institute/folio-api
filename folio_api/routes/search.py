@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 # project
 from folio_api.folio_compat import ranked_results, unique_classes
 from folio_api.label_index import get_label_index
+from folio_api.openapi_docs import json_error
 from folio_api.models import OWLClassList, OWLSearchResults, OWLObjectPropertyList
 from folio_api.structured_query import query_classes
 
@@ -79,12 +80,10 @@ async def require_llm(request: Request, query: str) -> AsyncIterator[None]:
 llm_router = APIRouter(
     dependencies=[Depends(require_llm)],
     responses={
-        status.HTTP_503_SERVICE_UNAVAILABLE: {
-            "description": "No LLM provider is configured, or the provider failed",
-            "content": {
-                "application/json": {"example": {"detail": LLM_UNAVAILABLE_DETAIL}}
-            },
-        }
+        status.HTTP_503_SERVICE_UNAVAILABLE: json_error(
+            "No LLM provider is configured, or the provider failed",
+            unavailable={"detail": LLM_UNAVAILABLE_DETAIL},
+        )
     },
 )
 
@@ -113,14 +112,10 @@ llm_router = APIRouter(
                 }
             },
         },
-        status.HTTP_400_BAD_REQUEST: {
-            "description": "Invalid query parameter",
-            "content": {
-                "application/json": {
-                    "example": {"detail": "Query must be between 2 and 1024 characters"}
-                }
-            },
-        },
+        status.HTTP_400_BAD_REQUEST: json_error(
+            "Query too short or too long",
+            short={"detail": "Query must be at least 2 characters long"},
+        ),
     },
 )
 async def search_prefix(
@@ -1093,7 +1088,10 @@ class ExpandedSearchResults(BaseModel):
                 }
             },
         },
-        status.HTTP_400_BAD_REQUEST: {"description": "Query too short or too long"},
+        status.HTTP_400_BAD_REQUEST: json_error(
+            "Query too short or too long",
+            length={"detail": "Query must be between 2 and 1024 characters"},
+        ),
     },
 )
 async def search_llm_expanded(

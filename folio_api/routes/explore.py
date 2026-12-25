@@ -8,6 +8,7 @@ from pathlib import Path
 # packages
 from fastapi import APIRouter, HTTPException, Query, Request, status
 
+from folio_api.errors import not_found
 from folio_api.openapi_docs import GRAPH_ENTITY_NOT_FOUND
 from folio_api.ontologies import canon_status_message, requested_ontology
 from folio import FOLIO, OWLClass, OWLObjectProperty
@@ -305,10 +306,7 @@ async def get_entity_graph(
     property_children = getattr(request.app.state, "property_children", {})
     entity, etype = _resolve_entity(folio, iri)
     if entity is None:
-        return JSONResponse(
-            content={"error": f"Entity not found: {iri}"},
-            status_code=status.HTTP_404_NOT_FOUND,
-        )
+        return not_found(f"Entity not found: {iri}", "error")
     if mode == "ancestors":
         return JSONResponse(
             content=_build_ancestors_payload(folio, entity, etype, property_children)

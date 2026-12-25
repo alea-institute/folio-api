@@ -357,4 +357,4 @@ async def test_unknown_or_wrong_type_iri_returns_json_404(
     response = await topology_client.get(f"{path}/{quote(identifier, safe='')}")
 
     assert response.status_code == 404, response.text
-    assert response.json() == {"error": error}
+    assert response.json() == {"error": error, "detail": error}

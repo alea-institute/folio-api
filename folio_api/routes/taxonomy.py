@@ -17,6 +17,7 @@ from folio_api.models import OWLClassList
 from folio_api.label_index import get_label_index
 from folio_api.rendering import get_node_neighbors, strip_folio_prefix
 
+from folio_api.errors import not_found
 from folio_api.openapi_docs import EXPLORER_REDIRECT, ONTOLOGY_PARAMETER, tree_responses
 from folio_api.ontologies import (
     OWL_THING, ROOT_CLASS_IRI_IDS, OntologyEntry, get_ontology, resolve_class, tree_redirect_url,
@@ -676,10 +677,7 @@ async def get_node_data(
     owl_class = resolve_class(entry, iri)
 
     if not owl_class:
-        return JSONResponse(
-            content={"error": f"Class not found for identifier: {iri}"},
-            status_code=status.HTTP_404_NOT_FOUND,
-        )
+        return not_found(f"Class not found for identifier: {iri}", "error")
 
     # Prepare node data
     nodes, edges = get_node_neighbors(owl_class, folio)
@@ -859,10 +857,7 @@ async def get_path_to_node(
     owl_class = resolve_class(entry, iri)
 
     if not owl_class:
-        return JSONResponse(
-            content={"error": f"Class not found for identifier: {iri}"},
-            status_code=status.HTTP_404_NOT_FOUND,
-        )
+        return not_found(f"Class not found for identifier: {iri}", "error")
 
     path = [
         {

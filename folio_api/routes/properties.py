@@ -13,6 +13,7 @@ from starlette.responses import HTMLResponse, Response, JSONResponse, RedirectRe
 # project
 from folio_api.rendering import get_property_neighbors, strip_folio_prefix
 
+from folio_api.errors import not_found
 from folio_api.openapi_docs import EXPLORER_REDIRECT, ONTOLOGY_PARAMETER, tree_responses
 from folio_api.ontologies import (
     HIDDEN_ROOT_PROPERTY_IRIS, OntologyEntry, find_by_trailing_identifier, get_ontology,
@@ -276,10 +277,7 @@ async def get_property_node_data(
 
     prop = resolve_property(entry, iri)
     if not prop:
-        return JSONResponse(
-            content={"error": f"Property not found for identifier: {iri}"},
-            status_code=status.HTTP_404_NOT_FOUND,
-        )
+        return not_found(f"Property not found for identifier: {iri}", "error")
 
     nodes, edges = get_property_neighbors(prop, folio, property_children)
 
@@ -384,10 +382,7 @@ async def get_property_path(
 
     prop = resolve_property(entry, iri)
     if not prop:
-        return JSONResponse(
-            content={"error": f"Property not found for identifier: {iri}"},
-            status_code=status.HTTP_404_NOT_FOUND,
-        )
+        return not_found(f"Property not found for identifier: {iri}", "error")
 
     path = []
     current = prop

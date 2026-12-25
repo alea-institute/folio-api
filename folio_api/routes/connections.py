@@ -5,6 +5,7 @@ Connection routes for the FOLIO API — find semantic triples between concepts.
 # packages
 from fastapi import APIRouter, Request, status
 from folio import FOLIO
+from folio_api.errors import not_found
 from folio_api.openapi_docs import SUBJECT_NOT_FOUND
 from starlette.responses import JSONResponse
 
@@ -61,10 +62,7 @@ async def find_connections(
         if not subject.startswith("http"):
             entity = folio[f"https://folio.openlegalstandard.org/{subject}"]
     if entity is None:
-        return JSONResponse(
-            content={"error": f"Subject not found: {subject}"},
-            status_code=status.HTTP_404_NOT_FOUND,
-        )
+        return not_found(f"Subject not found: {subject}", "error")
 
     connections = folio.find_connections(
         subject_class=entity.iri,

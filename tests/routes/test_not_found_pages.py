@@ -26,4 +26,7 @@ def test_data_routes_label_their_json_message(client, path):
     response = client.get(path)
     assert response.status_code == 404
     assert response.headers["content-type"] == "application/json"
-    assert response.json() == {"message": "Entity not found."}
+    assert response.json() == {
+        "message": "Entity not found.",
+        "detail": "Entity not found.",
+    }

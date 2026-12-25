@@ -3,7 +3,6 @@ Root API routes for IRI resolution.
 """
 
 # imports
-import json
 from xml.sax.saxutils import escape, quoteattr
 
 # packages
@@ -13,6 +12,7 @@ from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse, Re
 
 # project
 from folio_api.models.owl import OWLPropertyEntity
+from folio_api.errors import not_found
 from folio_api.openapi_docs import (
     ENTITY_NOT_FOUND, JSONLDResponse, MarkdownResponse, XMLResponse,
 )
@@ -148,12 +148,7 @@ async def root_redirect() -> Response:
                 }
             },
         },
-        status.HTTP_404_NOT_FOUND: {
-            "description": "Entity not found",
-            "content": {
-                "application/json": {"example": {"message": "Entity not found."}}
-            },
-        },
+        **ENTITY_NOT_FOUND,
     },
 )
 async def get_class(request: Request, iri: str) -> OWLClass | OWLPropertyEntity:
@@ -177,10 +172,7 @@ async def get_class(request: Request, iri: str) -> OWLClass | OWLPropertyEntity:
     folio: FOLIO = request.app.state.folio
     entity, entity_type = _resolve_iri(folio, iri)
     if not entity:
-        return JSONResponse(
-            status_code=status.HTTP_404_NOT_FOUND,
-            content={"message": "Entity not found."},
-        )
+        return not_found("Entity not found.", "message")
 
     return describe_entity(entity)
 
@@ -312,7 +304,7 @@ async def get_class_jsonld(request: Request, iri: str) -> JSONResponse:
     folio: FOLIO = request.app.state.folio
     entity, entity_type = _resolve_iri(folio, iri)
     if not entity:
-        return JSONResponse(status_code=404, content={"message": "Entity not found."})
+        return not_found("Entity not found.", "message")
 
     if entity_type == "class":
         return JSONResponse(
@@ -379,11 +371,7 @@ async def get_class_xml(request: Request, iri: str) -> Response:
     folio: FOLIO = request.app.state.folio
     entity, entity_type = _resolve_iri(folio, iri)
     if not entity:
-        return Response(
-            status_code=404,
-            content=json.dumps({"message": "Entity not found."}),
-            media_type="application/json",
-        )
+        return not_found("Entity not found.", "message")
 
     if entity_type == "class":
         return Response(content=entity.to_owl_xml(), media_type="application/xml")
