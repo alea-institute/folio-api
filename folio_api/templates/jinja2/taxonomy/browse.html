@@ -27,7 +27,7 @@
         </div>
         <div class="flex justify-between items-center mt-auto">
             <span class="text-xs text-gray-500">{{ owl_class.parent_class_of|length if owl_class.parent_class_of else 0 }} subclasses</span>
-            <a href="{{ owl_class.iri|entity_href }}" class="text-blue-500 text-sm font-medium">View details →</a>
+            <a href="{{ owl_class.iri|entity_href }}" class="text-blue-600 text-sm font-medium">View details →</a>
         </div>
     </div>
     {% endfor %}
@@ -41,7 +41,7 @@
             <div class="flex-1">
                 <h2 class="text-xl font-bold text-[--color-primary] mb-2">About FOLIO</h2>
                 <p class="text-gray-700 mb-2">FOLIO is an open standard for legal concepts and knowledge, designed to make legal information more accessible and interoperable.</p>
-                <p class="text-gray-700">Explore the <a href="https://openlegalstandard.org/resources/folio-python-library/" class="text-blue-600 hover:underline">FOLIO Python Library</a> to integrate FOLIO ontology into your applications.</p>
+                <p class="text-gray-700">Explore the <a href="https://openlegalstandard.org/resources/folio-python-library/" class="text-blue-600 underline">FOLIO Python Library</a> to integrate FOLIO ontology into your applications.</p>
             </div>
             <div class="flex-1">
                 <h2 class="text-xl font-bold text-[--color-primary] mb-2">Resources</h2>

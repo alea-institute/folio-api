@@ -78,7 +78,7 @@
                     {% if prop.preferred_label %}
                     <span class="text-gray-800">{{ prop.preferred_label|strip_folio_prefix }}</span>
                     {% else %}
-                    <span class="text-gray-400 italic">N/A</span>
+                    <span class="text-gray-600 italic">N/A</span>
                     {% endif %}
                 </div>
                 <div class="flex flex-col">
@@ -92,7 +92,7 @@
                         {% endfor %}
                     </div>
                     {% else %}
-                    <p class="text-gray-400 italic">None</p>
+                    <p class="text-gray-600 italic">None</p>
                     {% endif %}
                 </div>
                 <div class="flex flex-col">
@@ -100,7 +100,7 @@
                     {% if inverse_data %}
                     <a href="/properties/tree?node={{ inverse_data.iri|urlencode }}" class="text-blue-600 hover:underline">{{ inverse_data.label }}</a>
                     {% else %}
-                    <span class="text-gray-400 italic">N/A</span>
+                    <span class="text-gray-600 italic">N/A</span>
                     {% endif %}
                 </div>
             </div>
@@ -165,7 +165,7 @@
                     {% else %}
                     <li class="flex items-center">
                         <span class="text-gray-400 mr-2">&bull;</span>
-                        <span class="text-gray-400 italic">None (root property)</span>
+                        <span class="text-gray-600 italic">None (root property)</span>
                     </li>
                     {% endif %}
                 </ul>
@@ -192,7 +192,7 @@
                         {% else %}
                         <li class="flex items-center">
                             <span class="text-gray-400 mr-2">&bull;</span>
-                            <span class="text-gray-400 italic">None</span>
+                            <span class="text-gray-600 italic">None</span>
                         </li>
                         {% endif %}
                     </ul>

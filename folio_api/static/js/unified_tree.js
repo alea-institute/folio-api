@@ -789,7 +789,7 @@ async function loadDetails(iri, sectionType, generation = searchGeneration) {
             container.replaceChildren(heading, definition);
             return true;
         } catch (_) {
-            if (current()) container.innerHTML = '<div class="p-4 text-red-500">Unable to load details. Please try again or select a different item.</div>';
+            if (current()) container.innerHTML = '<div class="p-4 text-red-700">Unable to load details. Please try again or select a different item.</div>';
             return false;
         }
     } finally {
