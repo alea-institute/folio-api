@@ -164,6 +164,21 @@ def get_ontology(request: Request) -> OntologyEntry:
     return request.app.state.ontologies[key]
 
 
+def find_by_trailing_identifier(objects, value: str):
+    """Last-resort match on the end of an IRI, for links that lost or gained a prefix.
+
+    ``value`` must hold the whole final segment (after the last ``/`` or ``#``).
+    A fragment such as ``a`` ends thousands of IRIs and identifies none of them.
+    """
+    for obj in objects:
+        identifier = obj.iri.replace("#", "/").rsplit("/", 1)[-1]
+        if value.endswith(obj.iri) or (
+            obj.iri.endswith(value) and len(value) >= len(identifier)
+        ):
+            return obj
+    return None
+
+
 def _resolve(entry: OntologyEntry, value: str, *, property_: bool):
     ontology = entry.folio
     objects = ontology.object_properties if property_ else ontology.classes
@@ -187,7 +202,7 @@ def _resolve(entry: OntologyEntry, value: str, *, property_: bool):
         result = lookup(entry.iri_base + value)
     if result is not None:
         return result
-    return next((obj for obj in objects if obj.iri.endswith(value) or value.endswith(obj.iri)), None)
+    return find_by_trailing_identifier(objects, value)
 
 
 def resolve_class(entry: OntologyEntry, iri_or_id: str) -> OWLClass | None:
