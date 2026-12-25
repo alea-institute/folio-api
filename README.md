@@ -184,6 +184,7 @@ proxy's config. Tiers are matched by path prefix (longest match wins):
 Health (`/info/health`), static assets, docs, and `/mcp` are exempt. Exceeding
 a limit returns **HTTP 429** with a `Retry-After` header and `X-RateLimit-*`
 headers; allowed responses carry `X-RateLimit-Remaining`.
+Pages on other origins can read all of these headers.
 
 | Key | Description | Default |
 |---|---|---|
