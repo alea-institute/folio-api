@@ -57,16 +57,20 @@ SUBJECT_NOT_FOUND = _not_found(
     error_body("Subject not found: RNoSuchEntry", "error"),
 )
 
-RATE_LIMITED: dict[int | str, dict[str, Any]] = {
-    429: json_error(
-        "Too many requests from this address. `/info/health` is exempt.",
-        limit={
-            "detail": "Rate limit exceeded: 60 per 1 minute. Retry in 12s.",
-            "limit": "60 per 1 minute",
-            "retry_after": 12,
-        },
-    )
-}
+
+def rate_limited(limit: str) -> dict[int | str, dict[str, Any]]:
+    """Describe the 429 answer of routes with this limit, such as `60 per 1 minute`."""
+    return {
+        429: json_error(
+            "Too many requests from this address. `/info/health` is exempt.",
+            limit={
+                "detail": f"Rate limit exceeded: {limit}. Retry in 12s.",
+                "limit": limit,
+                "retry_after": 12,
+            },
+        )
+    }
+
 
 EXPLORER_REDIRECT: dict[str, Any] = {
     "description": "Redirect to the ontology explorer at `/explore/tree`"

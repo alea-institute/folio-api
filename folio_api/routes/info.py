@@ -30,14 +30,14 @@ router = APIRouter(prefix="/info", tags=["info"])
                     "example": {
                         "status": "healthy",
                         "folio_graph": {
-                            "num_classes": 1025,
+                            "num_classes": 18323,
                             "num_properties": 175,
-                            "title": "FOLIO Ontology",
-                            "description": "Federated Open Legal Information Ontology",
+                            "title": "FOLIO",
+                            "description": "Federated Open Legal Information Ontology (FOLIO)",
                             "source_type": "github",
                             "http_url": None,
                             "github_repo_owner": "alea-institute",
-                            "github_repo_name": "folio",
+                            "github_repo_name": "FOLIO",
                             "github_repo_branch": "2.0.0",
                         },
                     }
@@ -74,14 +74,14 @@ async def health(request: Request, response: Response) -> HealthResponse:
     {
         "status": "healthy",
         "folio_graph": {
-            "num_classes": 1025,
+            "num_classes": 18323,
             "num_properties": 175,
-            "title": "FOLIO Ontology",
-            "description": "Federated Open Legal Information Ontology",
+            "title": "FOLIO",
+            "description": "Federated Open Legal Information Ontology (FOLIO)",
             "source_type": "github",
             "http_url": null,
             "github_repo_owner": "alea-institute",
-            "github_repo_name": "folio",
+            "github_repo_name": "FOLIO",
             "github_repo_branch": "2.0.0"
         }
     }

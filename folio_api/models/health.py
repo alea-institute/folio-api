@@ -32,14 +32,14 @@ class FOLIOGraphInfo(BaseModel):
     Example:
         ```json
         {
-          "num_classes": 1025,
+          "num_classes": 18323,
           "num_properties": 175,
-          "title": "FOLIO Ontology",
-          "description": "Federated Open Legal Information Ontology",
+          "title": "FOLIO",
+          "description": "Federated Open Legal Information Ontology (FOLIO)",
           "source_type": "github",
           "http_url": null,
           "github_repo_owner": "alea-institute",
-          "github_repo_name": "folio",
+          "github_repo_name": "FOLIO",
           "github_repo_branch": "2.0.0"
         }
         ```
@@ -47,7 +47,7 @@ class FOLIOGraphInfo(BaseModel):
 
     num_classes: int = Field(
         description="Total number of ontology classes in the graph",
-        examples=[1025],
+        examples=[18323],
         gt=0,
     )
 
@@ -58,12 +58,12 @@ class FOLIOGraphInfo(BaseModel):
     )
 
     title: str = Field(
-        description="Title of the FOLIO ontology", examples=["FOLIO Ontology"]
+        description="Title of the FOLIO ontology", examples=["FOLIO"]
     )
 
     description: str = Field(
         description="Description of the FOLIO ontology",
-        examples=["Federated Open Legal Information Ontology"],
+        examples=["Federated Open Legal Information Ontology (FOLIO)"],
     )
 
     source_type: Literal["http", "github"] = Field(
@@ -83,7 +83,7 @@ class FOLIOGraphInfo(BaseModel):
 
     github_repo_name: Optional[str] = Field(
         description="GitHub repository name (when source_type is 'github')",
-        examples=["folio"],
+        examples=["FOLIO"],
         default=None,
     )
 
@@ -110,14 +110,14 @@ class HealthResponse(BaseModel):
         {
           "status": "healthy",
           "folio_graph": {
-            "num_classes": 1025,
+            "num_classes": 18323,
             "num_properties": 175,
-            "title": "FOLIO Ontology",
-            "description": "Federated Open Legal Information Ontology",
+            "title": "FOLIO",
+            "description": "Federated Open Legal Information Ontology (FOLIO)",
             "source_type": "github",
             "http_url": null,
             "github_repo_owner": "alea-institute",
-            "github_repo_name": "folio",
+            "github_repo_name": "FOLIO",
             "github_repo_branch": "2.0.0"
           }
         }

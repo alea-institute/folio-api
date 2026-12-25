@@ -13,6 +13,14 @@ from pydantic import BaseModel, Field
 from folio import OWLClass, OWLObjectProperty
 
 
+DRAFTED_DEFINITION = (
+    'In the context of legal work, "drafted" refers to the process of composing and '
+    "preparing legal documents, such as contracts, memos, pleadings, briefs, motions, or "
+    "judicial opinions. This often involves a preliminary version subject to review, "
+    "revision, and finalization."
+)
+
+
 class OWLClassList(BaseModel):
     """
     A collection of OWLClass objects from the FOLIO ontology.
@@ -29,10 +37,10 @@ class OWLClassList(BaseModel):
         {
           "classes": [
             {
-              "iri": "R8pNPutX0TN6DlEqkyZuxSw",
+              "iri": "https://folio.openlegalstandard.org/R8pNPutX0TN6DlEqkyZuxSw",
               "label": "Lessor",
-              "definition": "A party that grants a right to use something in return for payment.",
-              "subClassOf": ["oS5FqyVBbOYQbhqb0G28oZR"],
+              "definition": "A lessor is a person or entity that leases or lets a property to another; a landlord.",
+              "sub_class_of": ["https://folio.openlegalstandard.org/RCEDL3kMYgjFUEOhOyGp3IE"],
               ...
             },
             ...
@@ -46,9 +54,9 @@ class OWLClassList(BaseModel):
         examples=[
             [
                 {
-                    "iri": "R8pNPutX0TN6DlEqkyZuxSw",
+                    "iri": "https://folio.openlegalstandard.org/R8pNPutX0TN6DlEqkyZuxSw",
                     "label": "Lessor",
-                    "definition": "A party that grants a right to use something in return for payment.",
+                    "definition": "A lessor is a person or entity that leases or lets a property to another; a landlord.",
                 }
             ]
         ],
@@ -72,9 +80,9 @@ class OWLObjectPropertyList(BaseModel):
         examples=[
             [
                 {
-                    "iri": "R6qohvM786wjw0MNQJg9Dq",
-                    "label": "drafted",
-                    "definition": "A relationship indicating that something was drafted.",
+                    "iri": "https://folio.openlegalstandard.org/R6qohvM786wjw0MNQJg9Dq",
+                    "label": "folio:drafted",
+                    "definition": DRAFTED_DEFINITION,
                 }
             ]
         ],
@@ -122,12 +130,12 @@ class OWLSearchResults(BaseModel):
           "results": [
             [
               {
-                "iri": "R8pNPutX0TN6DlEqkyZuxSw",
+                "iri": "https://folio.openlegalstandard.org/R8pNPutX0TN6DlEqkyZuxSw",
                 "label": "Lessor",
-                "definition": "A party that grants a right to use something in return for payment.",
+                "definition": "A lessor is a person or entity that leases or lets a property to another; a landlord.",
                 ...
               },
-              0.95
+              100.0
             ],
             ...
           ]
@@ -141,11 +149,11 @@ class OWLSearchResults(BaseModel):
             [
                 [
                     {
-                        "iri": "R8pNPutX0TN6DlEqkyZuxSw",
+                        "iri": "https://folio.openlegalstandard.org/R8pNPutX0TN6DlEqkyZuxSw",
                         "label": "Lessor",
-                        "definition": "A party that grants a right to use something in return for payment.",
+                        "definition": "A lessor is a person or entity that leases or lets a property to another; a landlord.",
                     },
-                    0.95,
+                    100.0,
                 ]
             ]
         ],
