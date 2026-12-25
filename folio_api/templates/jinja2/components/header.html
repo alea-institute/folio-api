@@ -14,18 +14,17 @@
         
         <div class="mt-6 max-w-3xl">
             <div class="relative">
-                <label for="search-input" class="sr-only">Search for FOLIO classes and properties</label>
-                <input id="search-input" type="text" placeholder="Search for FOLIO classes and properties..." class="w-full p-3 rounded-lg border border-white focus:outline-none focus:ring-2 focus:ring-white focus:ring-opacity-50 text-gray-800">
+                <!-- With JavaScript this field suggests matches. Enter lists them all either way. -->
+                <form action="/search" method="get" role="search">
+                    <input id="search-input" type="text" name="q" value="{{ query or '' }}" minlength="2" maxlength="1024" aria-label="Search for FOLIO classes and properties" placeholder="Search for FOLIO classes and properties..." class="w-full p-3 rounded-lg border border-white focus:outline-none focus:ring-2 focus:ring-white focus:ring-opacity-50 text-gray-800">
+                    <!-- The suggestion library adds a second text field, so Enter submits only if a button exists -->
+                    <button type="submit" id="search-submit" hidden class="mt-2 bg-white text-[--color-primary] font-semibold px-4 py-2 rounded-lg hover:bg-gray-100">Search</button>
+                </form>
                 <div id="search-results" class="absolute top-14 left-0 w-full bg-white dark:bg-[--color-bg-page] shadow-lg rounded-lg overflow-hidden mt-2 border border-[--color-secondary] border-opacity-20"></div>
-                
-                <!-- Progressive enhancement: Alternative search for non-JS browsers -->
+
                 <noscript>
-                    <!-- The field above needs JavaScript for its suggestions -->
-                    <style>label[for="search-input"], #search-input { display: none; }</style>
-                    <div class="mt-4">
-                        {% include "components/basic_search_form.html" %}
-                        <p class="text-xs text-white opacity-80 mt-1">JavaScript is disabled. Using basic search mode.</p>
-                    </div>
+                    <style>#search-submit { display: inline-block; }</style>
+                    <p class="text-xs text-white opacity-80 mt-1">JavaScript is disabled. Using basic search mode.</p>
                 </noscript>
             </div>
         </div>
