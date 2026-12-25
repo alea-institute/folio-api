@@ -18,6 +18,7 @@ from folio_api.folio_compat import ranked_results, unique_classes
 from folio_api.label_index import get_label_index
 from folio_api.openapi_docs import json_error
 from folio_api.models import OWLClassList, OWLSearchResults, OWLObjectPropertyList
+from folio_api.parameters import BranchDepth, SearchText
 from folio_api.structured_query import query_classes
 
 # API router
@@ -54,7 +55,7 @@ def query_length_check(query: str) -> bool:
     return MIN_QUERY_LENGTH <= len(query) <= MAX_QUERY_LENGTH
 
 
-async def require_llm(request: Request, query: str) -> AsyncIterator[None]:
+async def require_llm(request: Request, query: SearchText) -> AsyncIterator[None]:
     """
     Answer 503 when a semantic search has no LLM provider, or its provider fails.
 
@@ -93,7 +94,8 @@ llm_router = APIRouter(
     tags=["search"],
     response_model=OWLClassList,
     summary="Search by Label Prefix or Substring",
-    description="Find ontology classes whose labels start with or contain the given query string",
+    description="Find every class and property whose label starts with or contains the text, "
+    "best matches first. An empty answer means that nothing matches.",
     status_code=status.HTTP_200_OK,
     responses={
         status.HTTP_200_OK: {
@@ -120,7 +122,7 @@ llm_router = APIRouter(
 )
 async def search_prefix(
     request: Request,
-    query: str,
+    query: Annotated[str, Query(description="Text to find, 2 to 1,024 characters")],
     limit: int | None = Query(
         None,
         ge=1,
@@ -142,7 +144,7 @@ async def search_prefix(
     - Exploring related concepts in the ontology
 
     Example queries:
-    - `Contract` would match "Contract Formation", "Contract Formation", "Contract Breach", etc.
+    - `Contract` would match "Contract Formation", "Contract Law", "Contractor", etc.
     - `Agr` would match "Agreement", "Agricultural Land", etc.
     - `law` would match "Law", "Lawyer", but also "Criminal Law", "Contract Law", etc.
 
@@ -236,15 +238,16 @@ async def search_prefix(
     tags=["search"],
     response_model=OWLSearchResults,
     summary="Search by Label Content",
-    description="Find ontology classes whose labels contain the given query string, with relevance scores",
+    description="Find the ten classes whose labels and alternative labels resemble the text "
+    "most, each with a score from 0 to 100, best first. A result need not contain the "
+    "text; for every label that does, use `/search/prefix`.",
 )
-async def search_label(request: Request, query: str) -> OWLSearchResults:
+async def search_label(request: Request, query: SearchText) -> OWLSearchResults:
     """
-    Search for FOLIO ontology classes whose labels contain the provided query string.
+    Search for the ten FOLIO ontology classes whose labels resemble the query most.
 
-    This endpoint performs a fuzzy search on class labels, returning classes with labels
-    that contain the query string along with a relevance score. Unlike the prefix search,
-    this searches for the query string anywhere in the label, not just at the beginning.
+    This endpoint performs a fuzzy search on labels and alternative labels, and returns each
+    class with a relevance score. Unlike the prefix search, a result need not contain the query.
 
     This is useful for:
     - Finding classes when you know part of the label but not the beginning
@@ -252,8 +255,8 @@ async def search_label(request: Request, query: str) -> OWLSearchResults:
     - Getting results ranked by relevance
 
     Example queries:
-    - `agreement` would match "Lease Agreement", "Purchase Agreement", etc.
-    - `party` would match "Third Party", "Party to Contract", "Political Party", etc.
+    - `lease` ranks "Lease" first, then "Lease Abstract" and "Resource Lease"
+    - `party` ranks "Pro Se Party" high, along with classes that have a similar alternative label
 
     Requirements:
     - Query must be at least 2 characters long (limited to 1024 characters)
@@ -294,14 +297,16 @@ async def search_label(request: Request, query: str) -> OWLSearchResults:
     tags=["search"],
     response_model=OWLSearchResults,
     summary="Search by Definition Content",
-    description="Find ontology classes whose definitions contain the given query string, with relevance scores",
+    description="Find up to ten classes whose definitions fit the words of the text best, each "
+    "with a score from 0 to 100, best first. Send whole words: a part of a word may find "
+    "nothing.",
 )
-async def search_definition(request: Request, query: str) -> OWLSearchResults:
+async def search_definition(request: Request, query: SearchText) -> OWLSearchResults:
     """
-    Search for FOLIO ontology classes whose definitions contain the provided query string.
+    Search for up to ten FOLIO ontology classes whose definitions fit the query best.
 
-    This endpoint performs a text search on class definitions, returning classes with definitions
-    that contain the query string along with a relevance score. This allows you to find concepts
+    This endpoint ranks class definitions by the query's words, and returns each class
+    with a relevance score. This allows you to find concepts
     based on their meaning rather than just their labels.
 
     This is useful for:
@@ -355,7 +360,7 @@ async def search_definition(request: Request, query: str) -> OWLSearchResults:
     description="Use LLM-based semantic search to find areas of law related to your query",
 )
 async def search_llm_area_of_law(
-    request: Request, query: str, max_depth: int = DEFAULT_MAX_DEPTH
+    request: Request, query: SearchText, max_depth: BranchDepth = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
     """
     Search for areas of law in the FOLIO ontology using AI-powered semantic search.
@@ -418,7 +423,7 @@ async def search_llm_area_of_law(
 
 @llm_router.get("/llm/asset-types", tags=["search"], response_model=OWLSearchResults)
 async def search_asset_types(
-    request: Request, query: str, max_depth: int = DEFAULT_MAX_DEPTH
+    request: Request, query: SearchText, max_depth: BranchDepth = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
     """
     Get class information using the FOLIO asset types.
@@ -448,7 +453,7 @@ async def search_asset_types(
     "/llm/communication-modalities", tags=["search"], response_model=OWLSearchResults
 )
 async def search_communication_modalities(
-    request: Request, query: str, max_depth: int = DEFAULT_MAX_DEPTH
+    request: Request, query: SearchText, max_depth: BranchDepth = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
     """
     Get class information using the FOLIO communication modalities.
@@ -477,7 +482,7 @@ async def search_communication_modalities(
 # get currencies
 @llm_router.get("/llm/currencies", tags=["search"], response_model=OWLSearchResults)
 async def search_currencies(
-    request: Request, query: str, max_depth: int = DEFAULT_MAX_DEPTH
+    request: Request, query: SearchText, max_depth: BranchDepth = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
     """
     Get class information using the FOLIO currencies.
@@ -505,7 +510,7 @@ async def search_currencies(
 # data formats
 @llm_router.get("/llm/data-formats", tags=["search"], response_model=OWLSearchResults)
 async def search_data_formats(
-    request: Request, query: str, max_depth: int = DEFAULT_MAX_DEPTH
+    request: Request, query: SearchText, max_depth: BranchDepth = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
     """
     Get class information using the FOLIO data formats.
@@ -533,7 +538,7 @@ async def search_data_formats(
 # document artifacts
 @llm_router.get("/llm/document-artifacts", tags=["search"], response_model=OWLSearchResults)
 async def search_document_artifacts(
-    request: Request, query: str, max_depth: int = DEFAULT_MAX_DEPTH
+    request: Request, query: SearchText, max_depth: BranchDepth = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
     """
     Get class information using the FOLIO document artifacts.
@@ -561,7 +566,7 @@ async def search_document_artifacts(
 # engagement terms
 @llm_router.get("/llm/engagement-terms", tags=["search"], response_model=OWLSearchResults)
 async def search_engagement_terms(
-    request: Request, query: str, max_depth: int = DEFAULT_MAX_DEPTH
+    request: Request, query: SearchText, max_depth: BranchDepth = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
     """
     Get class information using the FOLIO engagement terms.
@@ -589,7 +594,7 @@ async def search_engagement_terms(
 # events
 @llm_router.get("/llm/events", tags=["search"], response_model=OWLSearchResults)
 async def search_events(
-    request: Request, query: str, max_depth: int = DEFAULT_MAX_DEPTH
+    request: Request, query: SearchText, max_depth: BranchDepth = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
     """
     Get class information using the FOLIO events.
@@ -619,7 +624,7 @@ async def search_events(
     "/llm/governmental-bodies", tags=["search"], response_model=OWLSearchResults
 )
 async def search_governmental_bodies(
-    request: Request, query: str, max_depth: int = DEFAULT_MAX_DEPTH
+    request: Request, query: SearchText, max_depth: BranchDepth = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
     """
     Get class information using the FOLIO governmental bodies.
@@ -647,7 +652,7 @@ async def search_governmental_bodies(
 # industries
 @llm_router.get("/llm/industries", tags=["search"], response_model=OWLSearchResults)
 async def search_industries(
-    request: Request, query: str, max_depth: int = DEFAULT_MAX_DEPTH
+    request: Request, query: SearchText, max_depth: BranchDepth = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
     """
     Get class information using the FOLIO industries.
@@ -675,7 +680,7 @@ async def search_industries(
 # legal authorities
 @llm_router.get("/llm/legal-authorities", tags=["search"], response_model=OWLSearchResults)
 async def search_legal_authorities(
-    request: Request, query: str, max_depth: int = DEFAULT_MAX_DEPTH
+    request: Request, query: SearchText, max_depth: BranchDepth = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
     """
     Get class information using the FOLIO legal authorities.
@@ -703,7 +708,7 @@ async def search_legal_authorities(
 # locations
 @llm_router.get("/llm/locations", tags=["search"], response_model=OWLSearchResults)
 async def search_locations(
-    request: Request, query: str, max_depth: int = DEFAULT_MAX_DEPTH
+    request: Request, query: SearchText, max_depth: BranchDepth = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
     """
     Get class information using the FOLIO locations.
@@ -723,7 +728,7 @@ async def search_locations(
 # matter narratives
 @llm_router.get("/llm/matter-narratives", tags=["search"], response_model=OWLSearchResults)
 async def search_matter_narratives(
-    request: Request, query: str, max_depth: int = DEFAULT_MAX_DEPTH
+    request: Request, query: SearchText, max_depth: BranchDepth = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
     """
     Get class information using the FOLIO matter narratives.
@@ -745,7 +750,7 @@ async def search_matter_narratives(
     "/llm/matter-narrative-formats", tags=["search"], response_model=OWLSearchResults
 )
 async def search_matter_narrative_formats(
-    request: Request, query: str, max_depth: int = DEFAULT_MAX_DEPTH
+    request: Request, query: SearchText, max_depth: BranchDepth = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
     """
     Get class information using the FOLIO matter narrative formats.
@@ -766,7 +771,7 @@ async def search_matter_narrative_formats(
 # objectives
 @llm_router.get("/llm/objectives", tags=["search"], response_model=OWLSearchResults)
 async def search_objectives(
-    request: Request, query: str, max_depth: int = DEFAULT_MAX_DEPTH
+    request: Request, query: SearchText, max_depth: BranchDepth = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
     """
     Get class information using the FOLIO objectives.
@@ -785,7 +790,7 @@ async def search_objectives(
 
 @llm_router.get("/llm/player-actors", tags=["search"], response_model=OWLSearchResults)
 async def search_player_actors(
-    request: Request, query: str, max_depth: int = DEFAULT_MAX_DEPTH
+    request: Request, query: SearchText, max_depth: BranchDepth = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
     """
     Get class information using the FOLIO player actors.
@@ -815,7 +820,7 @@ async def search_player_actors(
     "/llm/standards-compatibilities", tags=["search"], response_model=OWLSearchResults
 )
 async def search_standards_compatibilities(
-    request: Request, query: str, max_depth: int = DEFAULT_MAX_DEPTH
+    request: Request, query: SearchText, max_depth: BranchDepth = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
     """
     Get class information using the FOLIO standards compatibilities.
@@ -836,7 +841,7 @@ async def search_standards_compatibilities(
 # statuses
 @llm_router.get("/llm/statuses", tags=["search"], response_model=OWLSearchResults)
 async def search_statuses(
-    request: Request, query: str, max_depth: int = DEFAULT_MAX_DEPTH
+    request: Request, query: SearchText, max_depth: BranchDepth = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
     """
     Get class information using the FOLIO statuses.
@@ -856,7 +861,7 @@ async def search_statuses(
 # system identifiers
 @llm_router.get("/llm/system-identifiers", tags=["search"], response_model=OWLSearchResults)
 async def search_system_identifiers(
-    request: Request, query: str, max_depth: int = DEFAULT_MAX_DEPTH
+    request: Request, query: SearchText, max_depth: BranchDepth = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
     """
     Get class information using the FOLIO system identifiers.
@@ -879,6 +884,11 @@ router.include_router(llm_router)
 # ── Structured Query ──────────────────────────────────────────────────
 
 MatchMode = Literal["substring", "exact", "regex", "fuzzy"]
+MATCH_MODE_DESCRIPTION = (
+    "How every text filter compares. `substring`, `regex`, and `fuzzy` ignore case. "
+    "`exact` compares the whole text, case included."
+)
+ResultLimit = Annotated[int, Query(ge=1, description="Maximum number of results")]
 
 
 def check_patterns(match_mode: MatchMode, **patterns: str | None) -> None:
@@ -912,23 +922,56 @@ def check_patterns(match_mode: MatchMode, **patterns: str | None) -> None:
     tags=["search"],
     response_model=OWLClassList,
     summary="Query Concepts with Structured Filters",
-    description="Search classes using composable text and structural filters",
+    description="Find the classes that pass every filter, in the ontology's order. "
+    "Raise `limit` for more: a list as long as `limit` may leave some out.",
     status_code=status.HTTP_200_OK,
 )
 async def query_concepts(
     request: Request,
-    label: str | None = None,
-    definition: str | None = None,
-    alt_label: str | None = None,
-    example: str | None = None,
-    any_text: str | None = None,
-    branch: str | None = None,
-    parent_iri: str | None = None,
-    has_children: bool | None = None,
-    deprecated: bool = False,
-    country: str | None = None,
-    match_mode: MatchMode = "substring",
-    limit: Annotated[int, Query(ge=1)] = 20,
+    label: Annotated[
+        str | None,
+        Query(description="Text in the label"),
+    ] = None,
+    definition: Annotated[
+        str | None,
+        Query(description="Text in the definition"),
+    ] = None,
+    alt_label: Annotated[
+        str | None,
+        Query(description="Text in an alternative label"),
+    ] = None,
+    example: Annotated[
+        str | None,
+        Query(description="Text in an example"),
+    ] = None,
+    any_text: Annotated[
+        str | None,
+        Query(description="Text in any label, definition, example, note, comment, or description"),
+    ] = None,
+    branch: Annotated[
+        str | None,
+        Query(description="Branch to search, such as `AREA_OF_LAW`, or a name from `/taxonomy/branches`, such as `areas_of_law`"),
+    ] = None,
+    parent_iri: Annotated[
+        str | None,
+        Query(description="Class identifier or IRI. Keeps only the classes below it, at any depth."),
+    ] = None,
+    has_children: Annotated[
+        bool | None,
+        Query(description="`true` keeps classes that have children. `false` keeps those that have none."),
+    ] = None,
+    deprecated: Annotated[
+        bool,
+        Query(description="`true` adds deprecated classes to the results"),
+    ] = False,
+    country: Annotated[
+        str | None,
+        Query(description="Text in the country field, which few classes have"),
+    ] = None,
+    match_mode: Annotated[
+        MatchMode, Query(description=MATCH_MODE_DESCRIPTION)
+    ] = "substring",
+    limit: ResultLimit = 20,
 ) -> OWLClassList:
     """Query FOLIO classes with composable text and structural filters.
 
@@ -982,18 +1025,36 @@ async def query_concepts(
     tags=["search"],
     response_model=OWLObjectPropertyList,
     summary="Query Properties with Structured Filters",
-    description="Search object properties using composable text and structural filters",
+    description="Find the object properties that pass every filter, in the ontology's order. "
+    "Raise `limit` for more: a list as long as `limit` may leave some out.",
     status_code=status.HTTP_200_OK,
 )
 async def query_properties(
     request: Request,
-    label: str | None = None,
-    definition: str | None = None,
-    domain_iri: str | None = None,
-    range_iri: str | None = None,
-    has_inverse: bool | None = None,
-    match_mode: MatchMode = "substring",
-    limit: Annotated[int, Query(ge=1)] = 20,
+    label: Annotated[
+        str | None,
+        Query(description="Text in the label"),
+    ] = None,
+    definition: Annotated[
+        str | None,
+        Query(description="Text in the definition"),
+    ] = None,
+    domain_iri: Annotated[
+        str | None,
+        Query(description="Class identifier or IRI in the property's domain"),
+    ] = None,
+    range_iri: Annotated[
+        str | None,
+        Query(description="Class identifier or IRI in the property's range"),
+    ] = None,
+    has_inverse: Annotated[
+        bool | None,
+        Query(description="`true` keeps properties that have an inverse. `false` keeps those that have none."),
+    ] = None,
+    match_mode: Annotated[
+        MatchMode, Query(description=MATCH_MODE_DESCRIPTION)
+    ] = "substring",
+    limit: ResultLimit = 20,
 ) -> OWLObjectPropertyList:
     """Query FOLIO object properties with composable text and structural filters.
 
@@ -1096,7 +1157,7 @@ class ExpandedSearchResults(BaseModel):
 )
 async def search_llm_expanded(
     request: Request,
-    query: str,
+    query: Annotated[str, Query(description="Text to find, 2 to 1,024 characters")],
     limit: int = Query(10, ge=1, le=50, description="Maximum number of results"),
     include_definitions: bool = Query(
         True, description="Also search class definitions (at half weight)"

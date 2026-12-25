@@ -17,6 +17,7 @@ from folio_api.models.answers import LinkedData
 from folio_api.openapi_docs import (
     ENTITY_NOT_FOUND, JSONLDResponse, MarkdownResponse, XMLResponse, answer,
 )
+from folio_api.parameters import EntityId
 from folio_api.ontologies import find_by_trailing_identifier
 from folio_api.rendering import get_node_neighbors, get_property_neighbors, strip_folio_prefix
 
@@ -152,7 +153,7 @@ async def root_redirect() -> Response:
         **ENTITY_NOT_FOUND,
     },
 )
-async def get_class(request: Request, iri: str) -> OWLClass | OWLPropertyEntity:
+async def get_class(request: Request, iri: EntityId) -> OWLClass | OWLPropertyEntity:
     """
     Retrieve detailed information about a FOLIO ontology class or property by its IRI in JSON format.
 
@@ -201,7 +202,7 @@ async def get_class(request: Request, iri: str) -> OWLClass | OWLPropertyEntity:
         },
     },
 )
-async def get_class_markdown(request: Request, iri: str) -> Response:
+async def get_class_markdown(request: Request, iri: EntityId) -> Response:
     """
     Retrieve information about a FOLIO ontology entity by its IRI in Markdown format.
 
@@ -280,7 +281,7 @@ async def get_class_markdown(request: Request, iri: str) -> Response:
     response_class=JSONLDResponse,
     responses={**answer(LinkedData, "The entry as JSON-LD"), **ENTITY_NOT_FOUND},
 )
-async def get_class_jsonld(request: Request, iri: str) -> JSONResponse:
+async def get_class_jsonld(request: Request, iri: EntityId) -> JSONResponse:
     """
     Retrieve information about a FOLIO ontology class by its IRI in JSON-LD format.
 
@@ -350,7 +351,7 @@ async def get_class_jsonld(request: Request, iri: str) -> JSONResponse:
     response_class=XMLResponse,
     responses=ENTITY_NOT_FOUND,
 )
-async def get_class_xml(request: Request, iri: str) -> Response:
+async def get_class_xml(request: Request, iri: EntityId) -> Response:
     """
     Retrieve information about a FOLIO ontology class by its IRI in OWL XML format.
 
@@ -411,7 +412,7 @@ async def get_class_xml(request: Request, iri: str) -> Response:
     response_class=HTMLResponse,
     responses={status.HTTP_404_NOT_FOUND: {"description": "Entity not found"}},
 )
-async def get_class_html(request: Request, iri: str) -> Response:
+async def get_class_html(request: Request, iri: EntityId) -> Response:
     """
     Retrieve information about a FOLIO ontology class by its IRI in a rich HTML format.
 
