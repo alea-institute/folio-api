@@ -31,6 +31,7 @@ from alea_llm_client import (
 import folio_api.routes.info
 import folio_api.routes.root
 import folio_api.routes.search
+import folio_api.routes.search_page
 import folio_api.routes.taxonomy
 import folio_api.routes.properties
 import folio_api.routes.explore
@@ -425,6 +426,7 @@ def get_app() -> FastAPI:
     # Attach the routes
     app_instance.include_router(folio_api.routes.info.router)
     app_instance.include_router(folio_api.routes.search.router)
+    app_instance.include_router(folio_api.routes.search_page.router)
     app_instance.include_router(folio_api.routes.taxonomy.router)
     app_instance.include_router(folio_api.routes.properties.router)
     app_instance.include_router(folio_api.routes.explore.router)
