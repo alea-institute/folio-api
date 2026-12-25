@@ -137,6 +137,8 @@ let busyTimer = null;
 
 function historyNotice(message, retry) {
     busyNotice = false;
+    // A pending busy message must not replace this one, or its Retry button.
+    clearTimeout(busyTimer);
     let notice = document.getElementById('tree-history-notice');
     if (!notice) {
         notice = document.createElement('div');

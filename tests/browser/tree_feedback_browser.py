@@ -91,6 +91,19 @@ class TreeFeedbackBrowserTests(ExplorerBrowserCase):
             "No matches for “nothing”. The full tree is shown."
         )
 
+    async def test_a_failed_first_load_keeps_its_message_and_retry(self):
+        self.fixtures.fail_next("/taxonomy/tree/data")
+        await self.page.goto(f"{ORIGIN}/explore/tree")
+        notice = self.page.locator("#tree-history-notice")
+        await expect(notice).to_contain_text("This view could not be restored.")
+        # Longer than the delay before a busy message.
+        await self.page.wait_for_timeout(600)
+        await expect(notice).to_contain_text("This view could not be restored.")
+        await notice.get_by_role("button", name="Retry").click()
+        await self.settled()
+        await expect(notice).to_be_hidden()
+        await expect(self.node("c-root")).to_be_visible()
+
     async def test_failed_branch_shows_one_error_and_retries_in_place(self):
         await self.open()
         branch = "/taxonomy/tree/data"
