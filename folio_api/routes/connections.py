@@ -7,8 +7,22 @@ from fastapi import APIRouter, Request, status
 from folio import FOLIO
 from starlette.responses import JSONResponse
 
+# project
+from folio_api.rendering import strip_folio_prefix
+
 # API router
 router = APIRouter(tags=["ontology"])
+
+
+def _stored_label(folio: FOLIO, name: str) -> str:
+    """Return the label behind a displayed property name, or the name unchanged.
+
+    Pages and search results show ``folio:observed`` as ``observed``.
+    """
+    for prop in folio.object_properties:
+        if prop.label != name and strip_folio_prefix(prop.label) == name:
+            return prop.label
+    return name
 
 
 @router.get(
@@ -29,7 +43,8 @@ async def find_connections(
 
     Args:
         subject: IRI of the subject concept.
-        property: Optional property name or IRI to filter by.
+        property: Optional property name or IRI to filter by. A name works with
+            or without its `folio:` prefix.
         object: Optional object concept IRI to filter by.
 
     Returns:
@@ -51,7 +66,7 @@ async def find_connections(
 
     connections = folio.find_connections(
         subject_class=entity.iri,
-        property_name=property,
+        property_name=None if property is None else _stored_label(folio, property),
         object_class=object,
     )
 

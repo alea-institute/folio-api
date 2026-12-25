@@ -7,7 +7,7 @@ from pathlib import Path
 
 # packages
 from fastapi import APIRouter, Depends, Request, status
-from folio import FOLIO, FOLIO_TYPE_IRIS
+from folio import FOLIO, FOLIO_TYPE_IRIS, OWLClass
 from starlette.responses import Response, JSONResponse, RedirectResponse
 
 # project
@@ -781,6 +781,43 @@ async def get_node_data(
     return JSONResponse(content=result)
 
 
+def _path_from_root(folio: FOLIO, owl_class: OWLClass, root_iris) -> list[OWLClass]:
+    """Root-first path to a class, preferring one that starts at a visible root.
+
+    Parents are tried in stored order, so the first-parent chain wins whenever it
+    reaches one of ``root_iris``. A class with no visible root (retired or draft
+    branches) keeps its first-parent chain. Neither walk revisits a class, so a
+    parent cycle cannot loop.
+    """
+    roots = set(root_iris)
+    child_of: dict[str, OWLClass | None] = {}
+    pending: list[tuple[OWLClass, OWLClass | None]] = [(owl_class, None)]
+    while pending:
+        current, child = pending.pop()
+        if current.iri in child_of:
+            continue
+        child_of[current.iri] = child
+        if current.iri in roots:
+            path = [current]
+            while (child := child_of[path[-1].iri]) is not None:
+                path.append(child)
+            return path
+        for parent_iri in reversed(current.sub_class_of or ()):
+            if parent_iri != OWL_THING and (parent := folio[parent_iri]):
+                pending.append((parent, current))
+
+    path = [owl_class]
+    visited = {owl_class.iri}
+    while path[0].sub_class_of:
+        parent_iri = path[0].sub_class_of[0]
+        parent = None if parent_iri == OWL_THING else folio[parent_iri]
+        if not parent or parent.iri in visited:
+            break
+        visited.add(parent.iri)
+        path.insert(0, parent)
+    return path
+
+
 @router.get(
     "/tree/path/{iri:path}",
     tags=["taxonomy"],
@@ -798,7 +835,8 @@ async def get_path_to_node(
 
     This endpoint is useful for expanding the tree to show a specific node that
     may be deep in the hierarchy. It returns an ordered array of nodes representing
-    the full path from a root node to the requested node.
+    the full path from a root node to the requested node. A class with several
+    parents gets the first path that starts at a root shown in the tree.
 
     Args:
         request (Request): FastAPI request object
@@ -817,49 +855,14 @@ async def get_path_to_node(
             status_code=status.HTTP_404_NOT_FOUND,
         )
 
-    # Start building the path from the current node
-    path = []
-    current = owl_class
-
-    # Add current node to path
-    path.insert(
-        0,
+    path = [
         {
-            "iri": current.iri,
-            "label": current.label or "Unnamed Class",
-            "id": current.iri.split("/")[-1]
-            if current.iri.startswith("http")
-            else current.iri,
-        },
-    )
-
-    # Traverse up the parent hierarchy to build the path
-    while current and hasattr(current, "sub_class_of") and current.sub_class_of:
-        # Get the first parent - assuming a tree structure
-        # In a multi-inheritance scenario, we would need to choose which path to follow
-        parent_iri = current.sub_class_of[0]
-
-        # Skip owl:Thing as it's not part of our visible tree
-        if parent_iri == "http://www.w3.org/2002/07/owl#Thing":
-            break
-
-        parent = folio[parent_iri]
-        if parent:
-            # Add parent to the beginning of the path
-            path.insert(
-                0,
-                {
-                    "iri": parent.iri,
-                    "label": parent.label or "Unnamed Class",
-                    "id": parent.iri.split("/")[-1]
-                    if parent.iri.startswith("http")
-                    else parent.iri,
-                },
-            )
-            current = parent
-        else:
-            # If parent not found, stop traversal
-            break
+            "iri": node.iri,
+            "label": node.label or "Unnamed Class",
+            "id": node.iri.split("/")[-1] if node.iri.startswith("http") else node.iri,
+        }
+        for node in _path_from_root(folio, owl_class, entry.root_class_iris)
+    ]
 
     return JSONResponse(content={"path": path})
 
@@ -954,121 +957,76 @@ async def search_taxonomy_tree(
     if not search_results:
         return JSONResponse(content={"matches": [], "tree": {}})
 
-    matches = []
+    def _sort_key(cls):
+        return (cls.label or "Unnamed Class").lower()
 
-    # Process each match
-    for cls in search_results:
-        # Add this match to our results
-        match_data = {
+    matches = [
+        {
             "iri": cls.iri,
             "label": cls.label or "Unnamed Class",
             "definition": cls.definition or "No definition available",
             "is_match": True,  # Flag to identify this as a direct search match
         }
-        matches.append(match_data)
+        for cls in sorted(search_results, key=_sort_key)
+    ]
 
-    # Follow every parent path, processing shared ancestors once.
-    included_nodes = seen_iris.copy()
+    # Follow every parent path, processing shared ancestors once. A wide query
+    # reaches thousands of nodes, so look each class up once and keep it.
+    included = {cls.iri: cls for cls in search_results}
     pending = search_results.copy()
     while pending:
-        current = pending.pop()
-        for parent_iri in getattr(current, "sub_class_of", None) or ():
-            if parent_iri == OWL_THING or parent_iri in included_nodes:
+        for parent_iri in pending.pop().sub_class_of:
+            if parent_iri == OWL_THING or parent_iri in included:
                 continue
             parent = folio[parent_iri]
             if parent:
-                included_nodes.add(parent_iri)
+                included[parent_iri] = parent
                 pending.append(parent)
 
-    # Now build the actual tree structure
-    tree = {
-        "nodes": {},  # All nodes by IRI
-        "root_nodes": [],  # Top-level nodes
+    # Sorting the nodes once leaves every list built from them, in this order,
+    # sorted too: no children list needs a sort of its own. Many siblings share a
+    # label, so the IRI settles their order and repeated searches agree.
+    ordered = sorted(included.items(), key=lambda item: (_sort_key(item[1]), item[0]))
+    nodes = {
+        node_iri: {
+            "id": node_iri,
+            "label": cls.label or "Unnamed Class",
+            "preferred_label": cls.preferred_label,
+            "children": [],
+            "is_match": node_iri in seen_iris,
+            "match_field": (
+                _get_match_field(cls, query_lower) if node_iri in seen_iris else None
+            ),
+            "child_count": len(cls.parent_class_of),
+        }
+        for node_iri, cls in ordered
     }
 
-    # Set membership, not a scan of `matches` per node: that scan was
-    # O(nodes x matches) and took ~0.6 s locally (~3 s on prod) for a short
-    # query such as "la" (~5.6k matches), blocking the event loop.
-    match_iris = {match["iri"] for match in matches}
+    # A node with no parent in the filtered tree is one of its roots.
+    root_nodes = []
+    for node_iri, cls in ordered:
+        parents = [
+            parent_iri
+            for parent_iri in cls.sub_class_of
+            if parent_iri != OWL_THING and parent_iri in nodes
+        ]
+        for parent_iri in parents:
+            nodes[parent_iri]["children"].append(node_iri)
+        if not parents:
+            root_nodes.append(node_iri)
 
-    # Step 1: Add all included nodes to the tree
-    for node_iri in included_nodes:
-        # Get the class using the standard lookup pattern
-        cls = folio[node_iri]
-        if cls:
-            # Basic node data
-            is_match = node_iri in match_iris
-            tree["nodes"][node_iri] = {
-                "id": node_iri,
-                "label": cls.label or "Unnamed Class",
-                "preferred_label": cls.preferred_label,
-                "children": [],
-                "is_match": is_match,
-                "match_field": _get_match_field(cls, query_lower) if is_match else None,
-                "child_count": len(cls.parent_class_of),
-            }
-
-    # Step 2: Build parent-child relationships
-    for node_iri in tree["nodes"]:
-        # Get the class using the standard lookup pattern
-        cls = folio[node_iri]
-
-        # Check if this is a top-level node (has no parents or parent is owl:Thing)
-        is_top_level = True
-
-        if hasattr(cls, "sub_class_of") and cls.sub_class_of:
-            for parent_iri in cls.sub_class_of:
-                # Skip owl:Thing
-                if parent_iri == OWL_THING:
-                    continue
-
-                # If the parent is in our included set, add this as a child
-                if parent_iri in tree["nodes"]:
-                    tree["nodes"][parent_iri]["children"].append(node_iri)
-                    is_top_level = False
-
-        # If this is a top-level node, add to root_nodes
-        if is_top_level:
-            tree["root_nodes"].append(node_iri)
-
-    root_classes = [
-        cls for iri_id in entry.root_class_iris
+    visible_roots = set(root_nodes)
+    hidden_root_count = sum(
+        cls.iri not in visible_roots
+        for iri_id in entry.root_class_iris
         if (cls := resolve_class(entry, iri_id)) is not None
-    ]
-    tree["hidden_root_count"] = sum(
-        cls.iri not in tree["root_nodes"] for cls in root_classes
     )
+    tree = {
+        "nodes": nodes,  # All nodes by IRI
+        "root_nodes": root_nodes,  # Top-level nodes
+        "hidden_root_count": hidden_root_count,
+    }
 
-    # Sort matches alphabetically by label
-    matches.sort(key=lambda x: x["label"].lower())
-    
-    # Sort children arrays alphabetically by label
-    for node_iri in tree["nodes"]:
-        if tree["nodes"][node_iri]["children"]:
-            # Need to sort by label, but we have IRIs
-            children_with_labels = []
-            for child_iri in tree["nodes"][node_iri]["children"]:
-                child_label = tree["nodes"][child_iri]["label"] if child_iri in tree["nodes"] else ""
-                children_with_labels.append((child_iri, child_label))
-                
-            # Sort by label
-            children_with_labels.sort(key=lambda x: x[1].lower())
-            
-            # Update the children array with sorted IRIs
-            tree["nodes"][node_iri]["children"] = [x[0] for x in children_with_labels]
-    
-    # Sort root_nodes alphabetically by label
-    root_nodes_with_labels = []
-    for node_iri in tree["root_nodes"]:
-        node_label = tree["nodes"][node_iri]["label"] if node_iri in tree["nodes"] else ""
-        root_nodes_with_labels.append((node_iri, node_label))
-        
-    # Sort by label
-    root_nodes_with_labels.sort(key=lambda x: x[1].lower())
-    
-    # Update root_nodes with sorted IRIs
-    tree["root_nodes"] = [x[0] for x in root_nodes_with_labels]
-    
     # Return the search matches and filtered tree structure
     return JSONResponse(content={"matches": matches, "tree": tree})
 

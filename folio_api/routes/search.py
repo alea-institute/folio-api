@@ -3,11 +3,13 @@ Search routes.
 """
 
 # imports
-
-# packages
+import re
+from collections.abc import AsyncIterator
 from typing import Annotated, List, Literal
 
-from fastapi import APIRouter, Query, Request, HTTPException, status
+# packages
+from fastapi import APIRouter, Depends, Query, Request, HTTPException, status
+from fastapi.exceptions import RequestValidationError
 from folio import FOLIO, OWLClass
 from pydantic import BaseModel, Field
 
@@ -15,6 +17,7 @@ from pydantic import BaseModel, Field
 from folio_api.folio_compat import ranked_results, unique_classes
 from folio_api.label_index import get_label_index
 from folio_api.models import OWLClassList, OWLSearchResults, OWLObjectPropertyList
+from folio_api.structured_query import query_classes
 
 # API router
 router = APIRouter(prefix="/search", tags=["search"])
@@ -25,6 +28,16 @@ MAX_QUERY_LENGTH = 1024
 
 # default depth
 DEFAULT_MAX_DEPTH = 3
+
+LLM_UNAVAILABLE_DETAIL = (
+    "AI-powered search is not configured on this server. "
+    "Use /search/label or /search/prefix instead."
+)
+
+LLM_FAILED_DETAIL = (
+    "The AI search provider did not answer. Try again later, "
+    "or use /search/label or /search/prefix instead."
+)
 
 
 def query_length_check(query: str) -> bool:
@@ -38,6 +51,42 @@ def query_length_check(query: str) -> bool:
         bool: True if the query string is at least 2 characters long
     """
     return MIN_QUERY_LENGTH <= len(query) <= MAX_QUERY_LENGTH
+
+
+async def require_llm(request: Request, query: str) -> AsyncIterator[None]:
+    """
+    Answer 503 when a semantic search has no LLM provider, or its provider fails.
+
+    Queries outside the length limits still reach the route, which answers them
+    with an empty list and never calls the LLM.
+    """
+    if query_length_check(query) and request.app.state.folio.llm is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=LLM_UNAVAILABLE_DETAIL,
+        )
+    try:
+        yield
+    except RuntimeError as exc:
+        # FOLIO logs the provider's error and raises only this type for it.
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=LLM_FAILED_DETAIL,
+        ) from exc
+
+
+# semantic search routes that cannot answer without an LLM
+llm_router = APIRouter(
+    dependencies=[Depends(require_llm)],
+    responses={
+        status.HTTP_503_SERVICE_UNAVAILABLE: {
+            "description": "No LLM provider is configured, or the provider failed",
+            "content": {
+                "application/json": {"example": {"detail": LLM_UNAVAILABLE_DETAIL}}
+            },
+        }
+    },
+)
 
 
 @router.get(
@@ -303,7 +352,7 @@ async def search_definition(request: Request, query: str) -> OWLSearchResults:
     return OWLSearchResults(results=ranked_results(folio.search_by_definition, query))
 
 
-@router.get(
+@llm_router.get(
     "/llm/area-of-law",
     tags=["search"],
     response_model=OWLSearchResults,
@@ -372,7 +421,7 @@ async def search_llm_area_of_law(
     )
 
 
-@router.get("/llm/asset-types", tags=["search"], response_model=OWLSearchResults)
+@llm_router.get("/llm/asset-types", tags=["search"], response_model=OWLSearchResults)
 async def search_asset_types(
     request: Request, query: str, max_depth: int = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
@@ -400,7 +449,7 @@ async def search_asset_types(
 
 
 # communication modalities
-@router.get(
+@llm_router.get(
     "/llm/communication-modalities", tags=["search"], response_model=OWLSearchResults
 )
 async def search_communication_modalities(
@@ -431,7 +480,7 @@ async def search_communication_modalities(
 
 
 # get currencies
-@router.get("/llm/currencies", tags=["search"], response_model=OWLSearchResults)
+@llm_router.get("/llm/currencies", tags=["search"], response_model=OWLSearchResults)
 async def search_currencies(
     request: Request, query: str, max_depth: int = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
@@ -459,7 +508,7 @@ async def search_currencies(
 
 
 # data formats
-@router.get("/llm/data-formats", tags=["search"], response_model=OWLSearchResults)
+@llm_router.get("/llm/data-formats", tags=["search"], response_model=OWLSearchResults)
 async def search_data_formats(
     request: Request, query: str, max_depth: int = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
@@ -487,7 +536,7 @@ async def search_data_formats(
 
 
 # document artifacts
-@router.get("/llm/document-artifacts", tags=["search"], response_model=OWLSearchResults)
+@llm_router.get("/llm/document-artifacts", tags=["search"], response_model=OWLSearchResults)
 async def search_document_artifacts(
     request: Request, query: str, max_depth: int = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
@@ -515,7 +564,7 @@ async def search_document_artifacts(
 
 
 # engagement terms
-@router.get("/llm/engagement-terms", tags=["search"], response_model=OWLSearchResults)
+@llm_router.get("/llm/engagement-terms", tags=["search"], response_model=OWLSearchResults)
 async def search_engagement_terms(
     request: Request, query: str, max_depth: int = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
@@ -543,7 +592,7 @@ async def search_engagement_terms(
 
 
 # events
-@router.get("/llm/events", tags=["search"], response_model=OWLSearchResults)
+@llm_router.get("/llm/events", tags=["search"], response_model=OWLSearchResults)
 async def search_events(
     request: Request, query: str, max_depth: int = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
@@ -571,7 +620,7 @@ async def search_events(
 
 
 # governmental bodies
-@router.get(
+@llm_router.get(
     "/llm/governmental-bodies", tags=["search"], response_model=OWLSearchResults
 )
 async def search_governmental_bodies(
@@ -601,7 +650,7 @@ async def search_governmental_bodies(
 
 
 # industries
-@router.get("/llm/industries", tags=["search"], response_model=OWLSearchResults)
+@llm_router.get("/llm/industries", tags=["search"], response_model=OWLSearchResults)
 async def search_industries(
     request: Request, query: str, max_depth: int = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
@@ -629,7 +678,7 @@ async def search_industries(
 
 
 # legal authorities
-@router.get("/llm/legal-authorities", tags=["search"], response_model=OWLSearchResults)
+@llm_router.get("/llm/legal-authorities", tags=["search"], response_model=OWLSearchResults)
 async def search_legal_authorities(
     request: Request, query: str, max_depth: int = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
@@ -657,7 +706,7 @@ async def search_legal_authorities(
 
 
 # locations
-@router.get("/llm/locations", tags=["search"], response_model=OWLSearchResults)
+@llm_router.get("/llm/locations", tags=["search"], response_model=OWLSearchResults)
 async def search_locations(
     request: Request, query: str, max_depth: int = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
@@ -677,7 +726,7 @@ async def search_locations(
 
 
 # matter narratives
-@router.get("/llm/matter-narratives", tags=["search"], response_model=OWLSearchResults)
+@llm_router.get("/llm/matter-narratives", tags=["search"], response_model=OWLSearchResults)
 async def search_matter_narratives(
     request: Request, query: str, max_depth: int = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
@@ -697,7 +746,7 @@ async def search_matter_narratives(
 
 
 # matter narrative formats
-@router.get(
+@llm_router.get(
     "/llm/matter-narrative-formats", tags=["search"], response_model=OWLSearchResults
 )
 async def search_matter_narrative_formats(
@@ -720,7 +769,7 @@ async def search_matter_narrative_formats(
 
 
 # objectives
-@router.get("/llm/objectives", tags=["search"], response_model=OWLSearchResults)
+@llm_router.get("/llm/objectives", tags=["search"], response_model=OWLSearchResults)
 async def search_objectives(
     request: Request, query: str, max_depth: int = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
@@ -739,7 +788,7 @@ async def search_objectives(
     )
 
 
-@router.get("/llm/player-actors", tags=["search"], response_model=OWLSearchResults)
+@llm_router.get("/llm/player-actors", tags=["search"], response_model=OWLSearchResults)
 async def search_player_actors(
     request: Request, query: str, max_depth: int = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
@@ -767,7 +816,7 @@ async def search_player_actors(
 
 
 # standards compatibilities
-@router.get(
+@llm_router.get(
     "/llm/standards-compatibilities", tags=["search"], response_model=OWLSearchResults
 )
 async def search_standards_compatibilities(
@@ -790,7 +839,7 @@ async def search_standards_compatibilities(
 
 
 # statuses
-@router.get("/llm/statuses", tags=["search"], response_model=OWLSearchResults)
+@llm_router.get("/llm/statuses", tags=["search"], response_model=OWLSearchResults)
 async def search_statuses(
     request: Request, query: str, max_depth: int = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
@@ -810,7 +859,7 @@ async def search_statuses(
 
 
 # system identifiers
-@router.get("/llm/system-identifiers", tags=["search"], response_model=OWLSearchResults)
+@llm_router.get("/llm/system-identifiers", tags=["search"], response_model=OWLSearchResults)
 async def search_system_identifiers(
     request: Request, query: str, max_depth: int = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
@@ -829,9 +878,38 @@ async def search_system_identifiers(
     )
 
 
+router.include_router(llm_router)
+
+
 # ── Structured Query ──────────────────────────────────────────────────
 
 MatchMode = Literal["substring", "exact", "regex", "fuzzy"]
+
+
+def check_patterns(match_mode: MatchMode, **patterns: str | None) -> None:
+    """
+    Answer 422 for a filter that is not a valid regular expression.
+
+    Args:
+        match_mode (MatchMode): Requested match mode; only "regex" is checked
+        **patterns (str | None): Text filters by query parameter name
+    """
+    if match_mode != "regex":
+        return
+    for name, pattern in patterns.items():
+        try:
+            re.compile(pattern or "", re.IGNORECASE)
+        except (re.error, OverflowError, RecursionError) as exc:
+            raise RequestValidationError(
+                [
+                    {
+                        "type": "value_error",
+                        "loc": ("query", name),
+                        "msg": f"Value error, not a valid regular expression: {exc}",
+                        "input": pattern,
+                    }
+                ]
+            ) from exc
 
 
 @router.get(
@@ -867,7 +945,8 @@ async def query_concepts(
     - any_text: Match against all text fields
 
     Structural filters:
-    - branch: Limit to taxonomy branch (e.g., "AREA_OF_LAW", "CURRENCY")
+    - branch: Limit to taxonomy branch (e.g., "AREA_OF_LAW", "CURRENCY"), or a name
+      that `/taxonomy/branches` lists (e.g., "areas_of_law")
     - parent_iri: Only descendants of this IRI (transitive subClassOf)
     - has_children: true = non-leaf only, false = leaf only
     - deprecated: Include deprecated classes (default false)
@@ -875,8 +954,18 @@ async def query_concepts(
 
     Match modes: "substring" (default), "exact", "regex", "fuzzy"
     """
+    check_patterns(
+        match_mode,
+        label=label,
+        definition=definition,
+        alt_label=alt_label,
+        example=example,
+        any_text=any_text,
+        country=country,
+    )
     folio: FOLIO = request.app.state.folio
-    results = folio.query(
+    results = query_classes(
+        folio,
         label=label,
         definition=definition,
         alt_label=alt_label,
@@ -924,6 +1013,7 @@ async def query_properties(
 
     Match modes: "substring" (default), "exact", "regex", "fuzzy"
     """
+    check_patterns(match_mode, label=label, definition=definition)
     folio: FOLIO = request.app.state.folio
     results = folio.query_properties(
         label=label,

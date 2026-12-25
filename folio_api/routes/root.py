@@ -4,6 +4,7 @@ Root API routes for IRI resolution.
 
 # imports
 import json
+from xml.sax.saxutils import escape, quoteattr
 
 # packages
 from fastapi import APIRouter, Request, status
@@ -11,6 +12,8 @@ from folio import FOLIO, OWLClass, OWLObjectProperty
 from starlette.responses import JSONResponse, Response
 
 # project
+from folio_api.models.owl import OWLPropertyEntity
+from folio_api.ontologies import find_by_trailing_identifier
 from folio_api.rendering import get_node_neighbors, get_property_neighbors, strip_folio_prefix
 
 # API router
@@ -58,15 +61,22 @@ def _resolve_iri(folio: FOLIO, iri: str):
         if prop:
             return prop, "property"
 
-    # Strategy 4: Scan all for suffix match
-    for cls in folio.classes:
-        if hasattr(cls, "iri") and (cls.iri.endswith(iri) or iri.endswith(cls.iri)):
-            return cls, "class"
-    for p in folio.object_properties:
-        if p.iri.endswith(iri) or iri.endswith(p.iri):
-            return p, "property"
+    # Strategy 4: Match the end of an IRI, whole final segment only
+    owl_class = find_by_trailing_identifier(folio.classes, iri)
+    if owl_class:
+        return owl_class, "class"
+    prop = find_by_trailing_identifier(folio.object_properties, iri)
+    if prop:
+        return prop, "property"
 
     return None, None
+
+
+def describe_entity(entity: OWLClass | OWLObjectProperty) -> OWLClass:
+    """Give a property its own relationships on top of the class-shaped fields."""
+    if isinstance(entity, OWLObjectProperty):
+        return OWLPropertyEntity(**entity.model_dump())
+    return entity
 
 
 # redirect GET / to /explore/tree (the human-facing FOLIO ontology explorer)
@@ -113,7 +123,7 @@ async def root_redirect() -> Response:
 @router.get(
     "/{iri}",
     tags=["ontology"],
-    response_model=OWLClass,
+    response_model=OWLClass | OWLPropertyEntity,
     summary="Get Class by IRI (JSON)",
     description="Retrieves ontology class information by its IRI identifier in JSON format",
     status_code=status.HTTP_200_OK,
@@ -140,7 +150,7 @@ async def root_redirect() -> Response:
         },
     },
 )
-async def get_class(request: Request, iri: str) -> OWLClass:
+async def get_class(request: Request, iri: str) -> OWLClass | OWLPropertyEntity:
     """
     Retrieve detailed information about a FOLIO ontology class or property by its IRI in JSON format.
 
@@ -148,6 +158,9 @@ async def get_class(request: Request, iri: str) -> OWLClass:
     - Label and definition
     - Parent and child relationships
     - Additional metadata
+
+    A property returns the same fields as a class plus `sub_property_of`, `domain`,
+    `range`, and `inverse_of`.
 
     The IRI parameter is typically the unique identifier, such as `R8pNPutX0TN6DlEqkyZuxSw`.
 
@@ -163,7 +176,7 @@ async def get_class(request: Request, iri: str) -> OWLClass:
             content={"message": "Entity not found."},
         )
 
-    return entity
+    return describe_entity(entity)
 
 
 @router.get(
@@ -304,6 +317,11 @@ async def get_class_jsonld(request: Request, iri: str) -> JSONResponse:
             "owl": "http://www.w3.org/2002/07/owl#",
             "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
             "folio": "https://folio.openlegalstandard.org/",
+            # Without a type, linked-data readers take these IRIs for plain text.
+            "rdfs:subPropertyOf": {"@type": "@id"},
+            "rdfs:domain": {"@type": "@id"},
+            "rdfs:range": {"@type": "@id"},
+            "owl:inverseOf": {"@type": "@id"},
         },
         "@type": "owl:ObjectProperty",
         "@id": prop.iri,
@@ -351,7 +369,9 @@ async def get_class_xml(request: Request, iri: str) -> Response:
     entity, entity_type = _resolve_iri(folio, iri)
     if not entity:
         return Response(
-            status_code=404, content=json.dumps({"message": "Entity not found."})
+            status_code=404,
+            content=json.dumps({"message": "Entity not found."}),
+            media_type="application/json",
         )
 
     if entity_type == "class":
@@ -363,20 +383,20 @@ async def get_class_xml(request: Request, iri: str) -> Response:
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<Ontology xmlns="http://www.w3.org/2002/07/owl#"',
         '         xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#">',
-        f'  <ObjectProperty IRI="{prop.iri}">',
+        f'  <ObjectProperty IRI={quoteattr(prop.iri)}>',
     ]
     if prop.label:
-        xml_parts.append(f'    <rdfs:label>{prop.label}</rdfs:label>')
+        xml_parts.append(f'    <rdfs:label>{escape(prop.label)}</rdfs:label>')
     if prop.definition:
-        xml_parts.append(f'    <rdfs:comment>{prop.definition}</rdfs:comment>')
+        xml_parts.append(f'    <rdfs:comment>{escape(prop.definition)}</rdfs:comment>')
     for p_iri in prop.sub_property_of:
-        xml_parts.append(f'    <SubObjectPropertyOf IRI="{p_iri}"/>')
+        xml_parts.append(f'    <SubObjectPropertyOf IRI={quoteattr(p_iri)}/>')
     for d_iri in prop.domain:
-        xml_parts.append(f'    <ObjectPropertyDomain IRI="{d_iri}"/>')
+        xml_parts.append(f'    <ObjectPropertyDomain IRI={quoteattr(d_iri)}/>')
     for r_iri in prop.range:
-        xml_parts.append(f'    <ObjectPropertyRange IRI="{r_iri}"/>')
+        xml_parts.append(f'    <ObjectPropertyRange IRI={quoteattr(r_iri)}/>')
     if prop.inverse_of:
-        xml_parts.append(f'    <InverseObjectProperties IRI="{prop.inverse_of}"/>')
+        xml_parts.append(f'    <InverseObjectProperties IRI={quoteattr(prop.inverse_of)}/>')
     xml_parts.append('  </ObjectProperty>')
     xml_parts.append('</Ontology>')
     return Response(content="\n".join(xml_parts), media_type="application/xml")
@@ -414,10 +434,6 @@ async def get_class_html(request: Request, iri: str) -> Response:
     """
     folio: FOLIO = request.app.state.folio
     entity, entity_type = _resolve_iri(folio, iri)
-    if not entity:
-        return Response(
-            status_code=404, content=json.dumps({"message": "Entity not found."})
-        )
 
     # Import JavaScript for typeahead search
     from pathlib import Path
@@ -426,6 +442,18 @@ async def get_class_html(request: Request, iri: str) -> Response:
         Path(__file__).parent.parent / "static" / "js" / "typeahead_search.js"
     )
     typeahead_js_source = typeahead_js_path.read_text(encoding="utf-8")
+
+    if not entity:
+        return request.app.state.templates.TemplateResponse(
+            "errors/not_found.html",
+            {
+                "request": request,
+                "identifier": iri,
+                "config": request.app.state.config,
+                "typeahead_js_source": typeahead_js_source,
+            },
+            status_code=status.HTTP_404_NOT_FOUND,
+        )
 
     if entity_type == "class":
         owl_class = entity
