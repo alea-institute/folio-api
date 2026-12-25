@@ -1,0 +1,45 @@
+"""Paths and settings that README gives readers work as written."""
+
+import json
+import re
+from pathlib import Path
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+README = (Path(__file__).resolve().parents[1] / "README.md").read_text(encoding="utf-8")
+
+# Complete GET paths in backticks. `/search/` and `/search/llm/` are rate-limit
+# prefixes, `*` marks a family of routes, and `/mcp` checks the public host name.
+PATHS = sorted(
+    path
+    for path in set(re.findall(r"`(/[^`\s]+)`", README))
+    if not path.endswith("/") and "*" not in path and path != "/mcp"
+)
+
+
+@pytest.fixture(scope="module")
+def client(_booted_app):
+    """The app's routes without its rate limiter, which other tests share."""
+    app = FastAPI()
+    app.state = _booted_app.state
+    app.router.routes = list(_booted_app.router.routes)
+    return TestClient(app)
+
+
+@pytest.mark.parametrize("path", PATHS)
+def test_documented_path_exists(client, path):
+    response = client.get(path.replace("{branch}", "industry"))
+    # 422 means the route exists and needs a parameter that the prose leaves out.
+    assert response.status_code in (200, 422), response.text
+
+
+def test_documented_connections_example_returns_rows(client):
+    example = re.search(r"`(/connections\?[^`]+)`", README)[1]
+    assert client.get(example).json()
+
+
+@pytest.mark.parametrize("block", re.findall(r"```json\n(.*?)```", README, re.S))
+def test_json_blocks_parse(block):
+    json.loads(block)
