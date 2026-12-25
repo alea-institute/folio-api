@@ -15,7 +15,7 @@ from playwright.async_api import async_playwright
 
 from folio_api.ontologies import entity_href
 from folio_api.rendering import english_alternative_labels, strip_folio_prefix
-from folio_api.routes import properties, root, taxonomy
+from folio_api.routes import properties, root, search, search_page, taxonomy
 
 ROOT = Path(__file__).resolve().parents[2]
 ORIGIN = "https://pages.test"
@@ -64,7 +64,7 @@ def page_client() -> TestClient:
         app.state.folio = FOLIO(use_cache=False, llm=object())
     app.state.templates = templates
     app.state.config = {"folio": {"branch": "synthetic browser fixture"}}
-    for routes in (taxonomy, properties, root):
+    for routes in (search, search_page, taxonomy, properties, root):
         app.include_router(routes.router)
     return TestClient(app)
 
@@ -108,7 +108,7 @@ class PageBrowserCase(IsolatedAsyncioTestCase):
                 body=asset.read_bytes(),
             )
         else:
-            response = self.client.get(url.path)
+            response = self.client.get(f"{url.path}?{url.query}")
             await route.fulfill(
                 status=response.status_code,
                 content_type=response.headers["content-type"],

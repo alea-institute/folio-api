@@ -1,6 +1,7 @@
 """Text on the browsing pages meets the WCAG AA contrast minimum."""
 
 from page_support import PAGES, PageBrowserCase
+from playwright.async_api import expect
 
 LOW_CONTRAST = """() => {
     const channels = (color) => (color.match(/[\\d.]+/g) || []).map(Number);
@@ -47,6 +48,15 @@ class PageContrastBrowserTests(PageBrowserCase):
                 with self.subTest(path=path, width=width):
                     await self.open(path, width)
                     self.assertEqual(await self.page.evaluate(LOW_CONTRAST), [])
+
+    async def test_search_suggestions_meet_the_contrast_minimum(self):
+        for width in (390, 1280):
+            with self.subTest(width=width):
+                await self.open("/taxonomy/browse", width)
+                await self.page.locator("#search-input").press_sequentially("synth")
+                option = self.page.locator(".tt-suggestion").first
+                await expect(option).to_contain_text("/RPage")
+                self.assertEqual(await self.page.evaluate(LOW_CONTRAST), [])
 
     async def test_links_inside_a_sentence_are_underlined(self):
         for path in ("/taxonomy/browse", "/properties/browse"):
