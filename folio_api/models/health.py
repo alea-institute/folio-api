@@ -46,49 +46,50 @@ class FOLIOGraphInfo(BaseModel):
     """
 
     num_classes: int = Field(
-        description="Total number of ontology classes in the graph", example=1025, gt=0
+        description="Total number of ontology classes in the graph",
+        examples=[1025],
+        gt=0,
     )
 
     num_properties: int = Field(
         description="Total number of OWL object properties in the graph",
-        example=175,
+        examples=[175],
         ge=0,
     )
 
     title: str = Field(
-        description="Title of the FOLIO ontology", example="FOLIO Ontology"
+        description="Title of the FOLIO ontology", examples=["FOLIO Ontology"]
     )
 
     description: str = Field(
         description="Description of the FOLIO ontology",
-        example="Federated Open Legal Information Ontology",
+        examples=["Federated Open Legal Information Ontology"],
     )
 
     source_type: Literal["http", "github"] = Field(
-        description="Source type of the ontology (http or github)", example="github"
+        description="Source type of the ontology (http or github)", examples=["github"]
     )
 
     http_url: Optional[HttpUrl] = Field(
         description="HTTP URL of the ontology source (when source_type is 'http')",
-        example=None,
         default=None,
     )
 
     github_repo_owner: Optional[str] = Field(
         description="GitHub repository owner (when source_type is 'github')",
-        example="alea-institute",
+        examples=["alea-institute"],
         default=None,
     )
 
     github_repo_name: Optional[str] = Field(
         description="GitHub repository name (when source_type is 'github')",
-        example="folio",
+        examples=["folio"],
         default=None,
     )
 
     github_repo_branch: Optional[str] = Field(
         description="GitHub repository branch (when source_type is 'github')",
-        example="2.0.0",
+        examples=["2.0.0"],
         default=None,
     )
 
@@ -124,7 +125,7 @@ class HealthResponse(BaseModel):
     """
 
     status: Literal["healthy", "unhealthy"] = Field(
-        description="Health status of the API", example="healthy"
+        description="Health status of the API", examples=["healthy"]
     )
 
     folio_graph: Optional[FOLIOGraphInfo] = Field(
