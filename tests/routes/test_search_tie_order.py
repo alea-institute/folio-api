@@ -4,6 +4,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from folio_api.folio_compat import _label_rank
 from folio_api.routes import search
 
 
@@ -18,7 +19,8 @@ def client(_booted_app):
 
 @pytest.mark.parametrize("route", ["label", "definition"])
 @pytest.mark.parametrize(
-    "query", ["Quebec", "law", "contract", "court", "agreement", "in", "a person"]
+    "query",
+    ["Quebec", "law", "contract", "court", "agreement", "in", "a person", "industry"],
 )
 def test_repeating_a_search_returns_the_same_results(client, route, query):
     answers = [
@@ -37,5 +39,31 @@ def test_scores_stay_those_of_the_ontology_search(client, folio, route):
     ]
     expected = getattr(folio, f"search_by_{route}")("lease")
     assert [score for _, score in results] == [score for _, score in expected]
-    order = [(-score, entity["label"], entity["iri"]) for entity, score in results]
+    order = [
+        (
+            -score,
+            _label_rank(entity["label"], ["lease"]),
+            entity["label"],
+            entity["iri"],
+        )
+        for entity, score in results
+    ]
     assert order == sorted(order)
+
+
+@pytest.mark.parametrize(
+    ("query", "first"),
+    [
+        ("Divorce", "Divorce"),
+        ("Motion to Lift Stay", "Motion to Lift Stay"),
+        ("Bankruptcy", "Bankruptcy and Financial Restructuring Practice"),
+        ("training", "Training Data"),
+    ],
+)
+def test_a_class_named_for_the_query_precedes_those_that_share_an_alternative_label(
+    client, query, first
+):
+    results = client.get("/search/label", params={"query": query}).json()["results"]
+    assert results[0][0]["label"] == first
+    tied = [entity["label"] for entity, score in results if score == results[0][1]]
+    assert len(tied) > 1

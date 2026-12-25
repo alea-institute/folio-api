@@ -15,6 +15,7 @@ from functools import lru_cache
 from typing import Iterable
 
 from folio import FOLIO, OWLClass
+from folio.kaos_search import tokenize_words
 
 LOGGER = logging.getLogger("folio_api")
 
@@ -29,16 +30,41 @@ _RESULTS = 10
 _RANKED_HITS = 100
 
 
+def _label_rank(label: str, query_words: list[str]) -> int:
+    """How closely a class's own label matches, as ``FOLIO.search_by_label`` ranks ties."""
+    words = tokenize_words(label)
+    if words == query_words:
+        return 0
+    if query_words and words[: len(query_words)] == query_words:
+        return 1
+    if query_words and set(query_words) <= set(words):
+        return 2
+    return 3
+
+
 def ranked_results(search: Callable[..., list], query: str) -> list:
     """Run a FOLIO label or definition search with a fixed order for equal scores.
 
     The BM25 index returns equal scores in random order and cuts the list there,
     so the same query returned different classes each time. Rank more hits than
-    needed, and break ties by label and then by IRI.
+    needed, and break ties by how well the class's own label matches, then by label
+    and IRI. Many classes can share an alternative label, such as "Divorce", so
+    ordering by label alone would put the class named "Divorce" after "Abandonment".
     """
-    hits = search(query, limit=_RANKED_HITS)
-    hits.sort(key=lambda hit: (-hit[1], hit[0].label or "", hit[0].iri))
-    return hits[:_RESULTS]
+    limit = _RANKED_HITS
+    hits = search(query, limit=limit)
+    # Widen the list while the tie that decides the last result runs past its end.
+    while len(hits) == limit and hits[-1][1] == hits[_RESULTS - 1][1]:
+        limit *= 10
+        hits = search(query, limit=limit)
+    query_words = tokenize_words(query)
+
+    def order(hit):
+        owl_class, score = hit
+        label = owl_class.label or ""
+        return -score, _label_rank(label, query_words), label, owl_class.iri
+
+    return sorted(hits, key=order)[:_RESULTS]
 
 
 def bound_folio_search_cache(maxsize: int = SEARCH_CACHE_SIZE) -> bool:
