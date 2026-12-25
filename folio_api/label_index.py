@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import operator
 import threading
+import unicodedata
 import weakref
 from dataclasses import dataclass
 from typing import Generic, Iterable, Optional, TypeVar
@@ -41,6 +42,12 @@ def _fields(entity) -> list[str]:
             fields.append(alt)
     if entity.preferred_label:
         fields.append(entity.preferred_label)
+    # A few labels hold decomposed accents (NFD). Queries arrive composed (NFC).
+    fields += [
+        composed
+        for field in fields
+        if (composed := unicodedata.normalize("NFC", field)) != field
+    ]
     return fields
 
 

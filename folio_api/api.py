@@ -44,6 +44,7 @@ from folio_api.mcp_telemetry import DEFAULT_DIR as DEFAULT_TELEMETRY_DIR, MCPTel
 from folio_api.ontologies import (
     OntologyRegistry, build_property_children, entity_href, make_folio_entry,
 )
+from folio_api.query_normalization import QueryNormalizationMiddleware
 from folio_api.rate_limit import RateLimitConfig, RateLimitMiddleware
 from folio_api.response_cache import DEFAULT_MAX_BYTES, ResponseCacheMiddleware
 
@@ -353,6 +354,10 @@ def get_app() -> FastAPI:
     # HEAD runs the GET route, so it can use the cache above, and the rate limiter
     # below still counts it.
     app_instance.add_middleware(HeadRequestMiddleware)  # type: ignore
+
+    # Convert accented letters in queries to the form that labels use.
+    # Added before the rate limiter, so that a refused request does no work here.
+    app_instance.add_middleware(QueryNormalizationMiddleware)  # type: ignore
 
     # App-level rate limiting (portable across Caddy/Traefik/Coolify/Railway).
     # Added before CORS so that CORS ends up the OUTERMOST middleware and its
