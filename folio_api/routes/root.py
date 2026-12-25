@@ -305,6 +305,11 @@ async def get_class_jsonld(request: Request, iri: str) -> JSONResponse:
             "owl": "http://www.w3.org/2002/07/owl#",
             "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
             "folio": "https://folio.openlegalstandard.org/",
+            # Without a type, linked-data readers take these IRIs for plain text.
+            "rdfs:subPropertyOf": {"@type": "@id"},
+            "rdfs:domain": {"@type": "@id"},
+            "rdfs:range": {"@type": "@id"},
+            "owl:inverseOf": {"@type": "@id"},
         },
         "@type": "owl:ObjectProperty",
         "@id": prop.iri,
