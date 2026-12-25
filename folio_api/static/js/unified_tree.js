@@ -351,12 +351,25 @@ function renderLoadedChildren(nodeId, list, sectionType, children) {
     setupNodeClickHandlers();
 }
 
+function appendErrorRow(list, retry) {
+    const row = $('<li class="tree-error-row"><span>Error loading. </span><button type="button" class="tree-retry">Retry</button></li>');
+    row.find('button').on('click', async function(event) {
+        event.stopPropagation();
+        if (navigationBusy) return;
+        const generation = searchGeneration;
+        const success = await retry();
+        if (success && generation === searchGeneration) saveViewSoon(generation);
+    });
+    list.append(row);
+}
+
 function loadTreeNodes(nodeId, container, sectionType, { generation = searchGeneration, strict = false } = {}) {
     const list = $(container);
     if (!list.length) return Promise.resolve(false);
     if (list[0].dataset.loaded === 'true') return Promise.resolve(true);
     const pending = branchLoads.get(list[0]);
     if (pending?.generation === generation) return pending.promise;
+    list.children('.tree-error-row').remove();
     const promise = (async () => {
         const indicator = $('<li class="loading-indicator"><span>Loading...</span></li>').appendTo(list);
         try {
@@ -367,7 +380,7 @@ function loadTreeNodes(nodeId, container, sectionType, { generation = searchGene
         } catch (error) {
             if (generation !== searchGeneration) return false;
             if (strict) throw error;
-            list.append('<li class="tree-error-row">Error loading. Try again.</li>');
+            appendErrorRow(list, () => loadTreeNodes(nodeId, list, sectionType));
             return false;
         } finally {
             indicator.remove();
@@ -491,15 +504,7 @@ async function fetchAndMergeChildren(nodeId, container, sectionType,
     } catch (error) {
         if (!stillSearching()) return false;
         if (strict) throw error;
-        const row = $('<li class="tree-error-row"><span>Error loading. </span><button type="button" class="tree-retry">Retry</button></li>');
-        row.find('button').on('click', async function(event) {
-            event.stopPropagation();
-            if (navigationBusy) return;
-            const retryGeneration = searchGeneration;
-            const success = await fetchAndMergeChildren(nodeId, list, sectionType, { control });
-            if (success && retryGeneration === searchGeneration) saveViewSoon(retryGeneration);
-        });
-        list.append(row);
+        appendErrorRow(list, () => fetchAndMergeChildren(nodeId, list, sectionType, { control }));
         refreshSiblingsRow(list, sectionType, nodeId);
         return false;
     } finally {
@@ -1136,22 +1141,13 @@ function setupKeyboardNavigation() {
                 const icon = selectedNode.querySelector('.expand-icon');
                 if (icon) icon.click();
             }
-        } else if (event.key === 'ArrowDown') {
+        } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
             event.preventDefault();
-            const visible = Array.from(document.querySelectorAll('.tree-node')).filter(n => window.getComputedStyle(n).display !== 'none');
-            const idx = visible.indexOf(selectedNode);
-            if (idx < visible.length - 1) {
-                const nc = visible[idx + 1].querySelector('.node-content');
-                if (nc) nc.click();
-            }
-        } else if (event.key === 'ArrowUp') {
-            event.preventDefault();
-            const visible = Array.from(document.querySelectorAll('.tree-node')).filter(n => window.getComputedStyle(n).display !== 'none');
-            const idx = visible.indexOf(selectedNode);
-            if (idx > 0) {
-                const nc = visible[idx - 1].querySelector('.node-content');
-                if (nc) nc.click();
-            }
+            // Rows inside a collapsed branch or section stay in the document but have no box.
+            const rows = Array.from(document.querySelectorAll('.tree-node'))
+                .filter(node => node === selectedNode || node.getClientRects().length);
+            const row = rows[rows.indexOf(selectedNode) + (event.key === 'ArrowDown' ? 1 : -1)];
+            row?.querySelector('.node-content').click();
         }
     });
 }
@@ -1310,6 +1306,7 @@ async function searchUnified(query) {
             await clearFilterMode(generation);
             if (generation !== searchGeneration) return;
             notifySelection();
+            historyNotice(`No matches for “${query}”. The full tree is shown.`);
         } else {
             renderSearchResults(query, data);
             const first = $('.tree-node-highlighted').first();
@@ -1388,7 +1385,7 @@ function renderSearchResults(query, [classData, propData]) {
                     span.innerHTML = highlightText(mainText.textContent, query);
                     label.replaceChild(span, mainText);
                 }
-                annotation.innerHTML = '(' + highlightText(annotation.textContent.replace(/[()]/g, ''), query) + ')';
+                annotation.innerHTML = '(' + highlightText(annotation.textContent.slice(1, -1), query) + ')';
             } else {
                 label.innerHTML = highlightText(label.textContent, query);
             }
