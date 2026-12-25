@@ -47,6 +47,7 @@ from folio_api.ontologies import (
 from folio_api.query_normalization import QueryNormalizationMiddleware
 from folio_api.rate_limit import RateLimitConfig, RateLimitMiddleware
 from folio_api.response_cache import DEFAULT_MAX_BYTES, ResponseCacheMiddleware
+from folio_api.openapi_docs import RATE_LIMITED
 
 # folio-python <= 0.4.0 caches every distinct fuzzy search forever (~600 KiB
 # each); bound it before any FOLIO instance searches. No-op on the pinned
@@ -337,6 +338,7 @@ def get_app() -> FastAPI:
             "url": "https://creativecommons.org/licenses/by/4.0/deed.en",
         },
         lifespan=lifespan_handler,
+        responses=RATE_LIMITED,
     )
 
     # Cache rendered explorer responses (tree search, details fragments, tree
