@@ -153,7 +153,7 @@
                         <span class="text-teal-500 mr-2 mt-1">&bull;</span>
                         <div>
                             {% call ontology_link(cls.iri, cls.label, 'font-medium text-teal-700 hover:text-teal-900 transition-colors duration-150 group-hover:underline', ontology_key|default('folio'), in_ontology) %}
-                            <a href="{{ cls.iri }}/html" class="font-medium text-teal-700 hover:text-teal-900 transition-colors duration-150 group-hover:underline">{{ cls.label }}</a>
+                            <a href="{{ cls.iri|entity_href }}" class="font-medium text-teal-700 hover:text-teal-900 transition-colors duration-150 group-hover:underline">{{ cls.label }}</a>
                             {% endcall %}
                             {% if cls.definition %}
                             <p class="text-sm text-gray-600 mt-0.5 line-clamp-2">{{ cls.definition }}</p>
@@ -185,7 +185,7 @@
                         <span class="text-orange-500 mr-2 mt-1">&bull;</span>
                         <div>
                             {% call ontology_link(cls.iri, cls.label, 'font-medium text-orange-700 hover:text-orange-900 transition-colors duration-150 group-hover:underline', ontology_key|default('folio'), in_ontology) %}
-                            <a href="{{ cls.iri }}/html" class="font-medium text-orange-700 hover:text-orange-900 transition-colors duration-150 group-hover:underline">{{ cls.label }}</a>
+                            <a href="{{ cls.iri|entity_href }}" class="font-medium text-orange-700 hover:text-orange-900 transition-colors duration-150 group-hover:underline">{{ cls.label }}</a>
                             {% endcall %}
                             {% if cls.definition %}
                             <p class="text-sm text-gray-600 mt-0.5 line-clamp-2">{{ cls.definition }}</p>

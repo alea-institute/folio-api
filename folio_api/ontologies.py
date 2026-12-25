@@ -7,7 +7,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, get_args
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
 from fastapi import HTTPException, Request
 from folio import FOLIO, OWLClass, OWLObjectProperty
@@ -254,6 +254,17 @@ def canon_status_message(state: CanonState) -> str | None:
     if state == "ready":
         return None
     return "Canon loading" if state == "loading" else "Canon unavailable"
+
+
+def entity_href(iri: str, node_type: Literal["class", "property"] = "class") -> str:
+    """Link to an entity's page on the server that rendered the link.
+
+    Entities FOLIO borrows from other vocabularies (``rdfs:locatedIn``) have no
+    ``/{id}/html`` page of their own, so they open in the explorer.
+    """
+    if iri.startswith(FOLIO_IRI_BASE):
+        return f"/{quote(iri.removeprefix(FOLIO_IRI_BASE), safe='')}/html"
+    return "/explore/tree?" + urlencode({"node": iri, "type": node_type})
 
 
 def tree_redirect_url(request: Request, node_type: Literal["class", "property"]) -> str:
