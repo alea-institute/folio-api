@@ -42,6 +42,7 @@ from folio_api.mcp_telemetry import DEFAULT_DIR as DEFAULT_TELEMETRY_DIR, MCPTel
 from folio_api.ontologies import (
     OntologyRegistry, build_property_children, entity_href, make_folio_entry,
 )
+from folio_api.query_normalization import QueryNormalizationMiddleware
 from folio_api.rate_limit import RateLimitConfig, RateLimitMiddleware
 from folio_api.response_cache import DEFAULT_MAX_BYTES, ResponseCacheMiddleware
 
@@ -359,6 +360,9 @@ def get_app() -> FastAPI:
             RateLimitMiddleware,  # type: ignore
             config=rate_limit_config,
         )
+
+    # Convert accented letters in queries to the form that labels use.
+    app_instance.add_middleware(QueryNormalizationMiddleware)  # type: ignore
 
     # Enable CORS as this is a public API by default.
     app_instance.add_middleware(
