@@ -2,7 +2,7 @@
 
 ## Getting Started
 
-To get started with `folio-api`, explore the documentation for each module to understand the available features and how to use them in your educational content creation process.
+Start with the [README](https://github.com/alea-institute/folio-api#readme) to install, configure, and run the API. A running server documents every route at `/docs`.
 
 ```{toctree}
 :maxdepth: 2

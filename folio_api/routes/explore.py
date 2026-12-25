@@ -8,6 +8,7 @@ from pathlib import Path
 # packages
 from fastapi import APIRouter, HTTPException, Query, Request, status
 
+from folio_api.openapi_docs import GRAPH_ENTITY_NOT_FOUND
 from folio_api.ontologies import canon_status_message, requested_ontology
 from folio import FOLIO, OWLClass, OWLObjectProperty
 from starlette.responses import JSONResponse, Response
@@ -293,6 +294,7 @@ def _build_children_payload(folio, entity, etype, property_children):
         "full FOLIO IRI or its last URL segment."
     ),
     status_code=status.HTTP_200_OK,
+    responses=GRAPH_ENTITY_NOT_FOUND,
 )
 async def get_entity_graph(
     request: Request,
