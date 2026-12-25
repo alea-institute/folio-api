@@ -1,5 +1,8 @@
 """Invoke explicitly: pytest -o addopts='' browser_tests/entity_graph_controls.py."""
 
+import threading
+import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlencode
 
 import pytest
@@ -115,6 +118,71 @@ def test_a_faulty_download_does_not_blame_the_server(page, resource, fault):
     page.unroute(resource)
     alert.get_by_role("button", name="Retry").click()
     expect(page.locator(".graph-node-selected")).to_be_visible()
+
+
+@pytest.fixture
+def damaging_proxy(base_url):
+    """The app, except that the first answer for the layout engine is damaged.
+
+    It keeps the app's cache headers. Playwright's own interception turns the
+    browser's cache off, so it cannot show what a reader's browser does.
+    """
+    downloads = []
+
+    class Proxy(BaseHTTPRequestHandler):
+        def do_GET(self):
+            headers = {"X-Forwarded-For": self.headers["X-Forwarded-For"]}
+            request = urllib.request.Request(base_url + self.path, headers=headers)
+            with opener.open(request) as response:
+                body = response.read()
+                kept = {
+                    name: response.headers[name]
+                    for name in ("Content-Type", "Cache-Control", "ETag")
+                    if response.headers[name]
+                }
+            if self.path.endswith("/elk.bundled.js"):
+                downloads.append(self.path)
+                if len(downloads) == 1:
+                    body = b"var x = {"
+            self.send_response(200)
+            for name, value in kept.items():
+                self.send_header(name, value)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Proxy)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{server.server_port}", downloads
+    server.shutdown()
+    server.server_close()
+
+
+def test_retry_replaces_a_damaged_download_in_the_browser_cache(
+    browser, browser_context_args, damaging_proxy
+):
+    origin, downloads = damaging_proxy
+    context = browser.new_context(**{**browser_context_args, "base_url": origin})
+    try:
+        page = context.new_page()
+        page.goto("/explore/tree", wait_until="domcontentloaded")
+        page.locator("#class-tree-root .node-label").first.click()
+        page.locator("#tab-graph").click()
+        alert = page.locator("#entity-graph-pane").get_by_role("alert")
+        expect(alert).to_contain_text("Check your connection and try again.")
+        assert len(downloads) == 1
+        alert.get_by_role("button", name="Retry").click()
+        expect(page.locator(".graph-node-selected")).to_be_visible()
+        # The good copy also replaced the damaged one for the next visit.
+        page.reload(wait_until="domcontentloaded")
+        page.locator("#tab-graph").click()
+        expect(page.locator(".graph-node-selected")).to_be_visible()
+    finally:
+        context.close()
 
 
 def test_native_controls_pan_zoom_and_fit(graph_page):
