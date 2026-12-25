@@ -574,6 +574,34 @@ async function toggleSiblingsRow(row) {
     }
 }
 
+// ---------- Phone layout ----------
+// On a narrow screen the details sit below the tree, out of sight of the row chosen.
+function detailsBelowTree() {
+    const tree = document.getElementById('tree-container').getBoundingClientRect();
+    return document.getElementById('detail-container').getBoundingClientRect().top >= tree.bottom;
+}
+
+// Wait for the text, since an empty panel can leave too little page to scroll.
+async function showDetails(details) {
+    if (!detailsBelowTree()) return;
+    const selection = selectionGeneration;
+    await details;
+    if (selection !== selectionGeneration) return;
+    document.getElementById('detail-container').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function scrollToRow(li) {
+    const row = li.children('.node-content')[0];
+    if (!detailsBelowTree()) {
+        row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+    }
+    // Move the row inside the tree only: scrolling the page would hide the details.
+    const tree = document.getElementById('explore-tree');
+    const box = row.getBoundingClientRect();
+    tree.scrollTop += box.top - tree.getBoundingClientRect().top - (tree.clientHeight - box.height) / 2;
+}
+
 // ---------- Click handlers ----------
 function setupNodeClickHandlers() {
     try {
@@ -588,7 +616,7 @@ function setupNodeClickHandlers() {
         });
         $('.node-content').off('click.unified').on('click.unified', function() {
             const li = $(this).closest('li');
-            if (li.length) selectNode(li);
+            if (li.length) showDetails(selectNode(li));
         });
         $('.node-content').off('dblclick.unified').on('dblclick.unified', function(e) {
             e.stopPropagation();
@@ -727,14 +755,17 @@ async function selectNodeByIri(iri) {
     const existing = $('.tree-node').filter(function() { return this.dataset.id === iri; }).first();
     if (existing.length) {
         const details = selectNode(existing);
-        existing[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+        scrollToRow(existing);
+        showDetails(details);
         return details;
     }
     const generation = beginNavigation();
+    let details;
     try {
         if (isSearchFilterActive()) {
-            const selected = await revealAndSelectInSearch(iri, generation);
-            if (!selected) throw new Error('Could not reveal item');
+            const revealed = await revealAndSelectInSearch(iri, generation);
+            if (!revealed) throw new Error('Could not reveal item');
+            details = revealed.details;
         } else {
             const paths = await Promise.all(Object.keys(SECTIONS).map(async type => {
                 const response = await fetch(ontologyUrl(SECTIONS[type].pathEndpoint + encodeURIComponent(extractIdFromIri(iri))));
@@ -749,14 +780,15 @@ async function selectNodeByIri(iri) {
             if (generation !== searchGeneration) return;
             const node = findOccurrence(type, path);
             if (node.length) {
-                selectNode(node, false, { generation });
-                node[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+                details = selectNode(node, false, { generation });
+                scrollToRow(node);
             } else {
-                selectDetailsOnly(path.at(-1), type, generation);
+                details = selectDetailsOnly(path.at(-1), type, generation);
             }
         }
         if (generation !== searchGeneration) return;
         finishNavigation(generation, 'push', selectionUrl(captureSelection()));
+        showDetails(details);
     } catch (_) {
         if (generation !== searchGeneration) return;
         finishNavigation(generation);
@@ -855,9 +887,10 @@ async function revealAndSelectInSearch(iri, search) {
             parent = next;
         }
         if (!stillSearching()) return;
-        selectNode(parent, false, { generation: search });
-        parent[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
-        return true;
+        const details = selectNode(parent, false, { generation: search });
+        scrollToRow(parent);
+        // Wrapped, so that awaiting the reveal does not also await the details.
+        return { details };
     } catch (error) {
         console.warn('Unable to reveal search node:', error);
     }
@@ -1147,7 +1180,7 @@ function setupKeyboardNavigation() {
             const rows = Array.from(document.querySelectorAll('.tree-node'))
                 .filter(node => node === selectedNode || node.getClientRects().length);
             const row = rows[rows.indexOf(selectedNode) + (event.key === 'ArrowDown' ? 1 : -1)];
-            row?.querySelector('.node-content').click();
+            if (row) selectNode($(row));
         }
     });
 }
