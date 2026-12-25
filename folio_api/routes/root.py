@@ -353,7 +353,9 @@ async def get_class_xml(request: Request, iri: str) -> Response:
     entity, entity_type = _resolve_iri(folio, iri)
     if not entity:
         return Response(
-            status_code=404, content=json.dumps({"message": "Entity not found."})
+            status_code=404,
+            content=json.dumps({"message": "Entity not found."}),
+            media_type="application/json",
         )
 
     if entity_type == "class":
@@ -416,10 +418,6 @@ async def get_class_html(request: Request, iri: str) -> Response:
     """
     folio: FOLIO = request.app.state.folio
     entity, entity_type = _resolve_iri(folio, iri)
-    if not entity:
-        return Response(
-            status_code=404, content=json.dumps({"message": "Entity not found."})
-        )
 
     # Import JavaScript for typeahead search
     from pathlib import Path
@@ -428,6 +426,18 @@ async def get_class_html(request: Request, iri: str) -> Response:
         Path(__file__).parent.parent / "static" / "js" / "typeahead_search.js"
     )
     typeahead_js_source = typeahead_js_path.read_text(encoding="utf-8")
+
+    if not entity:
+        return request.app.state.templates.TemplateResponse(
+            "errors/not_found.html",
+            {
+                "request": request,
+                "identifier": iri,
+                "config": request.app.state.config,
+                "typeahead_js_source": typeahead_js_source,
+            },
+            status_code=status.HTTP_404_NOT_FOUND,
+        )
 
     if entity_type == "class":
         owl_class = entity
