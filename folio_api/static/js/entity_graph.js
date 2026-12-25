@@ -194,7 +194,15 @@
       '</div>';
   }
 
-  function showError(entityLabel, onRetry) {
+  // Only an HTTP status proves that the server failed. Anything else, such as a dropped
+  // connection, happened on the way or in the page.
+  function _httpError(response) {
+    var error = new Error('HTTP ' + response.status);
+    error.status = response.status;
+    return error;
+  }
+
+  function showError(entityLabel, onRetry, error) {
     var pane = _pane();
     if (!pane) return;
     clearStates();
@@ -213,7 +221,9 @@
       '</div>';
     var bodyP = pane.querySelector('[role="alert"] p');
     if (bodyP) {
-      bodyP.textContent = 'Couldn’t load graph for ' + safeLabel + '. The server returned an error.';
+      bodyP.textContent = error && error.status
+        ? 'The server returned an error. Please try again.'
+        : 'The graph did not arrive in full. Check your connection and try again.';
     }
     var btn = pane.querySelector('.entity-graph-retry');
     if (btn && typeof onRetry === 'function') {
@@ -239,6 +249,7 @@
       s.async = true;
       s.onload = function () {
         if (typeof window.ELK === 'undefined') {
+          _elkLoadPromise = null;
           reject(new Error('elk.bundled.js loaded but window.ELK is undefined'));
           return;
         }
@@ -1405,7 +1416,7 @@
     try {
       const response = await fetch(url, { headers: { 'Accept': 'application/json' } });
       if (!current()) return null;
-      if (!response.ok) throw new Error('HTTP ' + response.status);
+      if (!response.ok) throw _httpError(response);
       const data = await response.json();
       if (!current()) return null;
       _perfMark('eg:fetch:end');
@@ -1426,7 +1437,7 @@
       if (!current()) return null;
       showError(iri, function () {
         if (generation === graphGeneration) refreshFor(iri, type, true);
-      });
+      }, error);
       throw error;
     }
   }
@@ -1443,7 +1454,7 @@
     try {
       const response = await fetch(url, { headers: { 'Accept': 'application/json' } });
       if (!current()) return null;
-      if (!response.ok) throw new Error('HTTP ' + response.status);
+      if (!response.ok) throw _httpError(response);
       const data = await response.json();
       if (!current()) return null;
       var fetchedChildren = (data && data.children) || [];

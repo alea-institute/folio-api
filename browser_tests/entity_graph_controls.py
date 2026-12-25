@@ -88,7 +88,33 @@ def test_empty_and_http_error(page):
     page.locator("#class-tree-root .node-label").first.click()
     expect(page.get_by_role("alert")).to_contain_text("Couldn’t load graph")
     expect(page.locator("#graph-controls")).to_have_count(0)
+    expect(page.get_by_role("alert")).to_contain_text("The server returned an error.")
     expect(page.get_by_role("button", name="Retry")).to_be_visible()
+
+
+@pytest.mark.parametrize(
+    "resource",
+    ["**/explore/api/entity-graph/**", "**/vendor/elk.bundled.js"],
+    ids=["graph", "layout engine"],
+)
+@pytest.mark.parametrize("fault", ["dropped", "damaged"])
+def test_a_faulty_download_does_not_blame_the_server(page, resource, fault):
+    def fail(route):
+        if fault == "dropped":
+            route.abort("connectionreset")
+        else:
+            route.fulfill(status=200, content_type="text/javascript", body="var x = {")
+
+    page.goto("/explore/tree")
+    page.route(resource, fail)
+    page.locator("#class-tree-root .node-label").first.click()
+    page.locator("#tab-graph").click()
+    alert = page.locator("#entity-graph-pane").get_by_role("alert")
+    expect(alert).to_contain_text("Check your connection and try again.")
+    expect(alert).not_to_contain_text("server")
+    page.unroute(resource)
+    alert.get_by_role("button", name="Retry").click()
+    expect(page.locator(".graph-node-selected")).to_be_visible()
 
 
 def test_native_controls_pan_zoom_and_fit(graph_page):
