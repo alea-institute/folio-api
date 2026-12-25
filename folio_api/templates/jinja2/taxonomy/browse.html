@@ -19,7 +19,7 @@
     {% for owl_class in root_classes %}
     <div class="bg-white rounded-lg shadow p-8 flex flex-col h-full min-h-56">
         <h2 class="text-xl font-semibold mb-2 text-[--color-primary]">
-            <a href="{{ owl_class.iri }}">{{ owl_class.label or "Unnamed Class" }}</a>
+            <a href="{{ owl_class.iri|entity_href }}">{{ owl_class.label or "Unnamed Class" }}</a>
         </h2>
         <p class="text-gray-500 text-sm mb-2 truncate" title="{{ owl_class.iri }}">IRI: {{ owl_class.iri }}</p>
         <div class="flex-grow mb-4">
@@ -27,7 +27,7 @@
         </div>
         <div class="flex justify-between items-center mt-auto">
             <span class="text-xs text-gray-500">{{ owl_class.parent_class_of|length if owl_class.parent_class_of else 0 }} subclasses</span>
-            <a href="{{ owl_class.iri }}/html" class="text-blue-500 text-sm font-medium">View details →</a>
+            <a href="{{ owl_class.iri|entity_href }}" class="text-blue-500 text-sm font-medium">View details →</a>
         </div>
     </div>
     {% endfor %}

@@ -23,7 +23,7 @@
     <div class="bg-white rounded-lg shadow p-8 flex flex-col h-full min-h-56">
         <h2 class="text-xl font-semibold mb-2 text-[--color-primary]">
             {# INTERIM: strip_folio_prefix can be removed once FOLIO PR #5 is merged #}
-            <a href="/properties/tree?node={{ item.prop.iri }}">{{ (item.prop.label or "Unnamed Property")|strip_folio_prefix }}</a>
+            <a href="/properties/tree?node={{ item.prop.iri|urlencode }}">{{ (item.prop.label or "Unnamed Property")|strip_folio_prefix }}</a>
         </h2>
         <p class="text-gray-500 text-sm mb-2 truncate" title="{{ item.prop.iri }}">IRI: {{ item.prop.iri }}</p>
         <div class="flex-grow mb-4">
@@ -37,7 +37,7 @@
         {% endif %}
         <div class="flex justify-between items-center mt-auto">
             <span class="text-xs text-gray-500">{{ item.child_count }} sub-properties</span>
-            <a href="/properties/tree?node={{ item.prop.iri }}" class="text-blue-500 text-sm font-medium">View details &rarr;</a>
+            <a href="/properties/tree?node={{ item.prop.iri|urlencode }}" class="text-blue-500 text-sm font-medium">View details &rarr;</a>
         </div>
     </div>
     {% endfor %}
