@@ -9,6 +9,7 @@ The match rule is the library's own: ``partial_ratio`` of the lowercased
 strings, at least 70 (tests/test_structured_query.py compares the two).
 """
 
+import unicodedata
 from collections.abc import Callable, Iterable, Iterator
 from itertools import batched, islice
 
@@ -96,13 +97,27 @@ def query_classes(
             and has_children in (None, bool(owl_class.parent_class_of))
         )
         return list(islice(fuzzy_matches(candidates, patterns), limit))
-    return folio.query(
-        **text,
-        branch=branch,
-        parent_iri=parent_iri,
-        has_children=has_children,
-        deprecated=deprecated,
-        country=country,
-        match_mode=match_mode,
-        limit=limit,
-    )
+
+    def query(filters: dict[str, str | None]) -> list[OWLClass]:
+        return folio.query(
+            **filters,
+            branch=branch,
+            parent_iri=parent_iri,
+            has_children=has_children,
+            deprecated=deprecated,
+            country=country,
+            match_mode=match_mode,
+            limit=limit,
+        )
+
+    results = query(text)
+    if match_mode in ("exact", "substring"):
+        # Queries arrive composed (NFC), but a few texts hold decomposed accents (NFD).
+        decomposed = {
+            name: unicodedata.normalize("NFD", value) for name, value in patterns.items()
+        }
+        if decomposed != patterns:
+            found = {owl_class.iri: owl_class for owl_class in results + query(decomposed)}
+            in_order = sorted(found, key=folio.iri_to_index.__getitem__)
+            return [found[iri] for iri in in_order[:limit]]
+    return results

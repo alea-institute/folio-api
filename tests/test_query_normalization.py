@@ -65,3 +65,35 @@ def test_a_label_stored_decomposed_is_found_in_both_forms():
     haystacks = _Haystacks([entity])
     for form in ("NFC", "NFD"):
         assert haystacks.matches(unicodedata.normalize(form, "québec")) == [entity]
+
+
+@pytest.mark.parametrize("parameter", ["alt_label", "any_text"])
+@pytest.mark.parametrize("match_mode", ["exact", "substring"])
+@pytest.mark.parametrize("form", ["NFC", "NFD"])
+def test_structured_search_finds_a_label_stored_decomposed(
+    get, started_client, parameter, match_mode, form
+):
+    """The ontology stores this alternative label with decomposed accents."""
+    stored = unicodedata.normalize("NFD", "Moções Dispositivas")
+    owners = [
+        owl_class.iri
+        for owl_class in started_client.app.state.folio.classes
+        if stored in owl_class.alternative_labels
+    ]
+    assert owners
+
+    response = get(
+        "/search/query",
+        **{parameter: unicodedata.normalize(form, stored), "match_mode": match_mode},
+    )
+    assert [found["iri"] for found in response.json()["classes"]] == owners
+
+
+def test_structured_search_keeps_ontology_order_and_limit(get, started_client):
+    index = started_client.app.state.folio.iri_to_index
+    every = get("/search/query", any_text="ção", limit=500).json()["classes"]
+    positions = [index[found["iri"]] for found in every]
+    assert len(positions) > 20
+    assert positions == sorted(set(positions))
+    first = get("/search/query", any_text="ção", limit=7).json()["classes"]
+    assert first == every[:7]
