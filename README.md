@@ -29,8 +29,8 @@ FOLIO models 18,000+ legal concepts — areas of law, document artifacts, actors
 
 The FOLIO API is built for anyone who needs a shared, machine-readable vocabulary for law. A few of the people it serves:
 
-- **Priya, a legal-tech engineer.** She's wiring FOLIO into her firm's matter-intake product and needs stable identifiers and clean payloads. She resolves a concept by IRI to `.../jsonld` for her RDF store and to plain JSON for her app, uses `/search/prefix` to power an autocomplete field, and calls `/connections` to pull the subject-property-object triples that tell her how a `Lessor` relates to a `Lease`. Open CORS and a self-descriptive OpenAPI spec at `/openapi.json` mean she can integrate without standing up any infrastructure of her own.
-- **Marcus, a knowledge engineer / taxonomist.** He curates FOLIO itself and needs to see the ontology as it really is. He works from the interactive `/explore/tree` explorer and the `/properties` tree to inspect class and property hierarchies, uses `/taxonomy/{branch}` with `max_depth` to walk a branch node by node, and reads the ancestor-rooted entity graph to check that a concept sits under the right parents before proposing a change.
+- **Priya, a legal-tech engineer.** She's wiring FOLIO into her firm's matter-intake product and needs stable identifiers and clean payloads. She resolves a concept by IRI to `.../jsonld` for her RDF store and to plain JSON for her app, uses `/search/prefix` to power an autocomplete field, and calls `/connections?subject=R8CdMpOM0RmyrgCCvbpiLS0` to pull the subject-property-object triples that tell her how an `Actor / Player` relates to events and documents. Open CORS and a self-descriptive OpenAPI spec at `/openapi.json` mean she can integrate without standing up any infrastructure of her own.
+- **Marcus, a knowledge engineer / taxonomist.** He curates FOLIO itself and needs to see the ontology as it really is. He works from the interactive `/explore/tree` explorer and the `/properties/browse` list to inspect class and property hierarchies, uses `/taxonomy/{branch}` with `max_depth` to walk a branch node by node, and reads the ancestor-rooted entity graph to check that a concept sits under the right parents before proposing a change.
 - **Dana, on a law firm's data & KM team.** Her team classifies incoming documents and matters against a controlled vocabulary. She uses the LLM-backed `/search/llm/document-artifacts` and `/search/llm/area-of-law` endpoints to map free-text descriptions onto FOLIO concepts, then browses `/taxonomy/document_artifact` and `/taxonomy/industry` to validate the results against the canonical taxonomy — so every document lands on a stable IRI the whole firm agrees on.
 - **Dr. Alvarez, a legal researcher.** She studies how areas of law overlap and needs interoperable, citable definitions. She queries `/taxonomy/area_of_law` and `/search/definition` to find concepts by their meaning rather than their name, exports them as OWL XML or JSON-LD for use in her own knowledge base, and links to the human-readable HTML rendering of each class in her writing.
 
@@ -38,7 +38,7 @@ The FOLIO API is built for anyone who needs a shared, machine-readable vocabular
 
 - **Autocomplete and lookup** — power type-ahead and concept pickers with `/search/prefix` (label prefix or substring) and resolve any selected concept by IRI.
 - **Document and matter classification** — map free text to FOLIO concepts with the LLM-backed `/search/llm/*` endpoints (areas of law, document artifacts, industries, events, legal authorities, and more), then confirm against the canonical `/taxonomy/*` branches.
-- **Taxonomy browsing and curation** — explore class and property hierarchies interactively via `/explore/tree` and `/properties`, or programmatically via `/taxonomy/{branch}` with configurable `max_depth`.
+- **Taxonomy browsing and curation** — explore class and property hierarchies interactively via `/explore/tree` and `/properties/tree`, or programmatically via `/taxonomy/{branch}` with configurable `max_depth`.
 - **Semantic graph traversal** — discover how concepts relate through `/connections`, which returns subject-property-object triples between FOLIO concepts.
 - **Interoperability and data exchange** — retrieve any concept as JSON, JSON-LD, Markdown, OWL XML, or HTML to feed RDF stores, knowledge graphs, documentation, or downstream applications.
 - **Definition-based discovery** — find concepts by the content of their definitions (not just their labels) with `/search/definition`.
@@ -199,14 +199,15 @@ accidentally exposed without a proxy.
 
 ### LLM Configuration
 
-The `llm` section of `config.json` supports:
+The `llm` section of `config.json` supports the keys below. The last column gives the
+value used when you omit the key; `config.json.example` sets `gpt-5.4`, `low`, and `flex`.
 
 | Key | Description | Default |
 |---|---|---|
 | `type` | Provider: `openai`, `anthropic`, `google`, `grok`, `vllm` | `openai` |
-| `model` | Model name | `gpt-5.4` |
-| `effort` | Reasoning effort: `low`, `medium`, `high` | `low` |
-| `tier` | Service tier: `flex`, `standard`, `priority` | `flex` |
+| `model` | Model name | `gpt-5.1-mini` |
+| `effort` | Reasoning effort: `low`, `medium`, `high` | _(provider default)_ |
+| `tier` | Service tier: `flex`, `standard`, `priority` | _(provider default)_ |
 | `endpoint` | Custom API endpoint | _(provider default)_ |
 | `api_key` | API key (or use env var) | _(from env)_ |
 
@@ -249,22 +250,13 @@ Based on benchmarks across 20 model configurations and 5 legal search queries on
 
 #### All Provider Examples
 
-```json
-// OpenAI — best quality
-{"type": "openai", "model": "gpt-5.4", "effort": "low", "tier": "flex"}
+Use one of these objects as the value of `llm`:
 
-// Grok — best value
-{"type": "grok", "model": "grok-4-fast-non-reasoning"}
-
-// Google — most comprehensive
-{"type": "google", "model": "gemini-3-flash-preview", "effort": "low"}
-
-// Anthropic
-{"type": "anthropic", "model": "claude-sonnet-4-6", "effort": "low"}
-
-// Local VLLM
-{"type": "vllm", "model": "your-model-name", "endpoint": "http://your-server:8000/"}
-```
+- OpenAI, best quality: `{"type": "openai", "model": "gpt-5.4", "effort": "low", "tier": "flex"}`
+- Grok, best value: `{"type": "grok", "model": "grok-4-fast-non-reasoning"}`
+- Google, most comprehensive: `{"type": "google", "model": "gemini-3-flash-preview", "effort": "low"}`
+- Anthropic: `{"type": "anthropic", "model": "claude-sonnet-4-6", "effort": "low"}`
+- Local vLLM: `{"type": "vllm", "model": "your-model-name", "endpoint": "http://your-server:8000/"}`
 
 ### Docker Configuration
 

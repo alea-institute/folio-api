@@ -4,6 +4,7 @@ import random
 import time
 
 import pytest
+from folio import FOLIO
 
 from folio_api.label_index import field_matches, get_label_index
 
@@ -121,3 +122,28 @@ def test_context_sensitive_lowering_matches_reference():
 def test_tree_search_ignores_one_character_queries(client, query):
     body = client.get("/taxonomy/tree/search", params={"query": query}).json()
     assert body == {"matches": [], "tree": {}}
+
+
+def test_refresh_in_place_rebuilds_the_index(monkeypatch):
+    """FOLIO.refresh() refills the same lists, often with the same number of entities."""
+
+    def owl(label):
+        return f"""<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+            xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"
+            xmlns:owl="http://www.w3.org/2002/07/owl#">
+          <owl:Class rdf:about="https://example.invalid/first"><rdfs:label>{label}</rdfs:label></owl:Class>
+          <owl:Class rdf:about="https://example.invalid/second"><rdfs:label>Constant</rdfs:label></owl:Class>
+        </rdf:RDF>"""
+
+    label = "Before"
+    monkeypatch.setattr(FOLIO, "load_owl", staticmethod(lambda **_: owl(label)))
+    folio = FOLIO(use_cache=False)
+    assert [cls.label for cls in get_label_index(folio).classes.matches("before")] == ["Before"]
+
+    label = "After"
+    folio.refresh()
+
+    index = get_label_index(folio)
+    assert index.classes.matches("before") == []
+    assert index.classes.matches("after") == [folio.classes[0]]
+    assert get_label_index(folio) is index

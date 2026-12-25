@@ -6,7 +6,7 @@ FOLIO ontology classes, object properties, and search results.
 """
 
 # Standard library imports
-from typing import List, Tuple, Union
+from typing import List, Optional, Tuple, Union
 
 # Third-party imports
 from pydantic import BaseModel, Field
@@ -74,6 +74,29 @@ class OWLObjectPropertyList(BaseModel):
                 "definition": "A relationship indicating that something was drafted.",
             }
         ],
+    )
+
+
+class OWLPropertyEntity(OWLClass):
+    """
+    An object property as returned by the generic entity endpoint, `GET /{iri}`.
+
+    That endpoint has always answered with the fields of a class, so a property keeps
+    all of them (`sub_class_of` and the other class-only fields stay empty) and adds
+    the relationships that only a property has.
+    """
+
+    sub_property_of: List[str] = Field(
+        default_factory=list, description="IRIs of the parent properties"
+    )
+    domain: List[str] = Field(
+        default_factory=list, description="IRIs of the classes in the property's domain"
+    )
+    range: List[str] = Field(
+        default_factory=list, description="IRIs of the classes in the property's range"
+    )
+    inverse_of: Optional[str] = Field(
+        default=None, description="IRI of the inverse property"
     )
 
 
