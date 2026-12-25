@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 # project
 from folio_api.label_index import get_label_index
 from folio_api.models import OWLClassList, OWLSearchResults, OWLObjectPropertyList
+from folio_api.structured_query import query_classes
 
 # API router
 router = APIRouter(prefix="/search", tags=["search"])
@@ -875,7 +876,8 @@ async def query_concepts(
     Match modes: "substring" (default), "exact", "regex", "fuzzy"
     """
     folio: FOLIO = request.app.state.folio
-    results = folio.query(
+    results = query_classes(
+        folio,
         label=label,
         definition=definition,
         alt_label=alt_label,
