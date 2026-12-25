@@ -175,6 +175,9 @@
                 }
             });
     
+        // The gray completion sits in a second field that has no label.
+        $('.tt-hint').attr('aria-hidden', 'true');
+
         // Handle selection with click or keyboard
         $('#search-input').on('typeahead:select', function (ev, suggestion) {
             navigateToIRI(entityHref(suggestion.iri, suggestion.entity_type));
