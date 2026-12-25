@@ -130,7 +130,15 @@ function savedView(state) {
     return view;
 }
 
+// The template shows the first busy notice, before any script has loaded.
+const BUSY_DELAY = 300;
+let busyNotice = !!document.querySelector('#tree-history-notice[data-busy]');
+let busyTimer = null;
+
 function historyNotice(message, retry) {
+    busyNotice = false;
+    // A pending busy message must not replace this one, or its Retry button.
+    clearTimeout(busyTimer);
     let notice = document.getElementById('tree-history-notice');
     if (!notice) {
         notice = document.createElement('div');
@@ -182,7 +190,7 @@ function saveViewSoon(generation = searchGeneration) {
     });
 }
 
-function beginNavigation(restoring = false) {
+function beginNavigation(restoring = false, busyMessage = 'Loading...') {
     if (!restoring) writeView('replace');
     historySaveToken++;
     $('.children-container').each(function() {
@@ -203,7 +211,13 @@ function beginNavigation(restoring = false) {
     navigationBusy = true;
     restoringHistory = restoring || restoringHistory;
     restoreRequests = restoring ? new Map() : null;
-    historyNotice('');
+    if (!busyNotice) historyNotice('');
+    clearTimeout(busyTimer);
+    // Quick answers need no notice; it would only flash.
+    busyTimer = setTimeout(() => {
+        historyNotice(busyMessage);
+        busyNotice = true;
+    }, BUSY_DELAY);
     document.getElementById('explore-tree').setAttribute('aria-busy', 'true');
     document.getElementById('explore-tree').inert = true;
     document.dispatchEvent(new CustomEvent('entity:navigation-start'));
@@ -215,6 +229,8 @@ function finishNavigation(generation, mode, url) {
     navigationBusy = false;
     restoringHistory = false;
     restoreRequests = null;
+    clearTimeout(busyTimer);
+    if (busyNotice) historyNotice('');
     document.getElementById('explore-tree').setAttribute('aria-busy', 'false');
     document.getElementById('explore-tree').inert = false;
     if (mode) writeView(mode, url);
@@ -1400,7 +1416,7 @@ async function recoverNavigationFailure(generation, interruptedRestore, message)
 async function searchUnified(query) {
     if (!query || query.length < 2) return;
     const interruptedRestore = restoringHistory;
-    const generation = beginNavigation();
+    const generation = beginNavigation(false, 'Searching...');
     try {
         const data = await fetchSearch(query);
         if (generation !== searchGeneration) return;

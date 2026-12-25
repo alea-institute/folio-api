@@ -1,7 +1,7 @@
 """The explorer tells the reader what happened, and arrow keys follow what is shown."""
 
 from playwright.async_api import expect
-from support import ExplorerBrowserCase
+from support import ORIGIN, ExplorerBrowserCase
 
 
 class TreeFeedbackBrowserTests(ExplorerBrowserCase):
@@ -45,6 +45,64 @@ class TreeFeedbackBrowserTests(ExplorerBrowserCase):
         await expect(self.page.locator("#class-tree-root > .tree-node")).to_have_count(2)
         await self.search("alpha")
         await expect(notice).to_have_count(0)
+
+    async def test_a_slow_first_load_says_so(self):
+        roots = self.fixtures.hold("/taxonomy/tree/data")
+        await self.page.goto(f"{ORIGIN}/explore/tree")
+        notice = self.page.get_by_role("status").filter(has_text="Loading...")
+        await expect(notice).to_be_visible()
+        await roots.wait()
+        await expect(notice).to_be_visible()
+        roots.release()
+        await self.settled()
+        await expect(notice).to_be_hidden()
+
+    async def test_the_page_says_it_is_loading_before_its_scripts_arrive(self):
+        await self.page.route("**/unified_tree.js*", lambda route: route.abort())
+        await self.page.goto(f"{ORIGIN}/explore/tree")
+        await expect(
+            self.page.get_by_role("status").filter(has_text="Loading...")
+        ).to_be_visible()
+
+    async def test_a_slow_search_says_so_until_it_ends(self):
+        await self.open()
+        answer = self.fixtures.hold("/taxonomy/tree/search")
+        field = self.page.locator("#explore-search-input")
+        await field.fill("alpha")
+        await field.press("Enter")
+        notice = self.page.get_by_role("status").filter(has_text="Searching...")
+        await expect(notice).to_be_visible()
+        answer.release()
+        await self.settled()
+        await expect(notice).to_be_hidden()
+        await expect(self.node("c-alpha")).to_be_visible()
+
+    async def test_a_slow_search_without_matches_keeps_that_message(self):
+        await self.open()
+        answer = self.fixtures.hold("/taxonomy/tree/search")
+        field = self.page.locator("#explore-search-input")
+        await field.fill("nothing")
+        await field.press("Enter")
+        status = self.page.locator("#tree-history-notice")
+        await expect(status).to_have_text("Searching...")
+        answer.release()
+        await self.settled()
+        await expect(status).to_have_text(
+            "No matches for “nothing”. The full tree is shown."
+        )
+
+    async def test_a_failed_first_load_keeps_its_message_and_retry(self):
+        self.fixtures.fail_next("/taxonomy/tree/data")
+        await self.page.goto(f"{ORIGIN}/explore/tree")
+        notice = self.page.locator("#tree-history-notice")
+        await expect(notice).to_contain_text("This view could not be restored.")
+        # Longer than the delay before a busy message.
+        await self.page.wait_for_timeout(600)
+        await expect(notice).to_contain_text("This view could not be restored.")
+        await notice.get_by_role("button", name="Retry").click()
+        await self.settled()
+        await expect(notice).to_be_hidden()
+        await expect(self.node("c-root")).to_be_visible()
 
     async def test_failed_branch_shows_one_error_and_retries_in_place(self):
         await self.open()

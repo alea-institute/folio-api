@@ -210,6 +210,9 @@
                 </div>
             </div>
         </div>
+        {% if not tree_status %}
+        <div id="tree-history-notice" data-busy role="status" class="p-2 text-sm">Loading...</div>
+        {% endif %}
         <div id="explore-tree" class="overflow-y-auto flex-grow border border-gray-100 rounded p-2" style="max-height: calc(100vh - 124px);">
             {% if tree_status %}
             <p role="status">{{ tree_status }}</p>
