@@ -10,7 +10,7 @@
                         {{ class_data.iri }}
                     </span>
                 </div>
-                <button onclick="navigator.clipboard.writeText('{{ class_data.iri }}')" 
+                <button onclick="copyIRI(this)" 
                         class="self-end sm:self-auto sm:ml-auto py-1 px-2 rounded text-blue-600 hover:bg-blue-50 transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-blue-500 flex-shrink-0" 
                         aria-label="Copy IRI to clipboard">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
