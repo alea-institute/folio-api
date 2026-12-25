@@ -21,6 +21,56 @@ from folio_api.parameters import EntityId
 from folio_api.ontologies import find_by_trailing_identifier
 from folio_api.rendering import get_node_neighbors, get_property_neighbors, strip_folio_prefix
 
+# The answer of `/R8pNPutX0TN6DlEqkyZuxSw/markdown`, for the documentation
+LESSOR_MARKDOWN = '''# Lessor
+
+**IRI:** https://folio.openlegalstandard.org/R8pNPutX0TN6DlEqkyZuxSw
+
+## Labels
+
+**Alternative Labels:**
+
+- Arrendador
+- Bailleur
+- Landlord
+- Lessor
+- Locador
+- Vermieter
+- משכיר
+- लेसर
+- 出租人
+- 賃貸人
+- LESR
+
+**Translations:**
+
+- de-de: Vermieter
+- en-gb: Lessor
+- es-es: Arrendador
+- es-mx: Arrendador
+- fr-fr: Bailleur
+- he-il: משכיר
+- hi-in: लेसर
+- ja-jp: 賃貸人
+- pt-br: Locador
+- zh-cn: 出租人
+
+**Hidden Label:** LESR
+
+## Definition
+
+A lessor is a person or entity that leases or lets a property to another; a landlord.
+
+## Sub Class Of
+
+- https://folio.openlegalstandard.org/RCEDL3kMYgjFUEOhOyGp3IE
+
+**Deprecated:** False
+
+**Identifier:** LESR
+
+'''
+
 # API router
 router = APIRouter(prefix="", tags=["ontology"])
 
@@ -192,7 +242,7 @@ async def get_class(request: Request, iri: EntityId) -> OWLClass | OWLPropertyEn
             "description": "Successfully retrieved class information in Markdown format",
             "content": {
                 "text/markdown": {
-                    "example": "# Lessor\n\nA party that grants a right to use something in return for payment.\n\n## Taxonomy\n\n* Parent class: Party\n* Child classes: None\n\n## Properties\n\n* grants_rights"
+                    "example": LESSOR_MARKDOWN
                 }
             },
         },

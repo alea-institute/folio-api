@@ -13,6 +13,7 @@ from pathlib import Path
 # packages
 import uvicorn
 from fastapi import FastAPI
+from fastapi.routing import APIRoute
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -49,7 +50,7 @@ from folio_api.ontologies import (
 from folio_api.query_normalization import QueryNormalizationMiddleware
 from folio_api.rate_limit import RATE_LIMIT_HEADERS, RateLimitConfig, RateLimitMiddleware
 from folio_api.response_cache import DEFAULT_MAX_BYTES, ResponseCacheMiddleware
-from folio_api.openapi_docs import RATE_LIMITED
+from folio_api.openapi_docs import rate_limited
 
 # folio-python <= 0.4.0 caches every distinct fuzzy search forever (~600 KiB
 # each); bound it before any FOLIO instance searches. No-op on the pinned
@@ -341,7 +342,6 @@ def get_app() -> FastAPI:
             "url": "https://creativecommons.org/licenses/by/4.0/deed.en",
         },
         lifespan=lifespan_handler,
-        responses=RATE_LIMITED,
     )
 
     # Cache rendered explorer responses (tree search, details fragments, tree
@@ -529,6 +529,11 @@ def get_app() -> FastAPI:
 
     # root.router has the /{iri} catch-all, so it must be registered last
     app_instance.include_router(folio_api.routes.root.router)
+
+    for route in app_instance.routes:
+        if isinstance(route, APIRoute):
+            limits = rate_limit_config.limits_for(route.path)[1]
+            route.responses = {**route.responses, **rate_limited(str(limits[0]))}
 
     return app_instance
 

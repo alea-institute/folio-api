@@ -41,7 +41,13 @@ def _stored_label(folio: FOLIO, name: str) -> str:
 )
 async def find_connections(
     request: Request,
-    subject: Annotated[str, Query(description="Class identifier or IRI")],
+    subject: Annotated[
+        str,
+        Query(
+            description="Class identifier or IRI",
+            json_schema_extra={"example": "R8CdMpOM0RmyrgCCvbpiLS0"},
+        ),
+    ],
     property: Annotated[
         str | None,
         Query(description="Property name or IRI. The `folio:` prefix is optional."),

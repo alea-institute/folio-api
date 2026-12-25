@@ -20,7 +20,7 @@ from folio_api.models.answers import (
 from folio_api.openapi_docs import (
     EXPLORER_REDIRECT, ONTOLOGY_PARAMETER, answer, tree_responses,
 )
-from folio_api.parameters import EntityPath, NodeId, TreeSearchText
+from folio_api.parameters import NodeId, PropertyPath, PropertySearchText
 from folio_api.ontologies import (
     HIDDEN_ROOT_PROPERTY_IRIS, OntologyEntry, find_by_trailing_identifier, get_ontology,
     resolve_property, tree_redirect_url,
@@ -281,7 +281,7 @@ async def get_property_tree_data(
     openapi_extra=ONTOLOGY_PARAMETER,
 )
 async def get_property_node_data(
-    request: Request, iri: EntityPath,
+    request: Request, iri: PropertyPath,
     entry: OntologyEntry = Depends(get_ontology),
 ) -> JSONResponse:
     """Get detailed data for a single property node by IRI."""
@@ -390,7 +390,7 @@ async def get_property_node_data(
     openapi_extra=ONTOLOGY_PARAMETER,
 )
 async def get_property_path(
-    request: Request, iri: EntityPath,
+    request: Request, iri: PropertyPath,
     entry: OntologyEntry = Depends(get_ontology),
 ) -> JSONResponse:
     """Get the complete path from root to a specific property."""
@@ -442,7 +442,7 @@ async def get_property_path(
     openapi_extra=ONTOLOGY_PARAMETER,
 )
 async def search_property_tree(
-    request: Request, query: TreeSearchText,
+    request: Request, query: PropertySearchText,
     entry: OntologyEntry = Depends(get_ontology),
 ) -> JSONResponse:
     """Search for properties and return a filtered tree structure."""
@@ -598,7 +598,7 @@ async def search_property_tree(
     include_in_schema=False,
 )
 async def get_property_details_html(
-    request: Request, iri: EntityPath,
+    request: Request, iri: PropertyPath,
     entry: OntologyEntry = Depends(get_ontology),
 ) -> Response:
     """Get rendered HTML for a specific property's details."""

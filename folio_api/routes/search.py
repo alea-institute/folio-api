@@ -122,7 +122,7 @@ llm_router = APIRouter(
 )
 async def search_prefix(
     request: Request,
-    query: Annotated[str, Query(description="Text to find, 2 to 1,024 characters")],
+    query: Annotated[str, Query(description="Text to find, 2 to 1,024 characters", json_schema_extra={"example": "landlord"})],
     limit: int | None = Query(
         None,
         ge=1,
@@ -145,8 +145,8 @@ async def search_prefix(
 
     Example queries:
     - `Contract` would match "Contract Formation", "Contract Law", "Contractor", etc.
-    - `Agr` would match "Agreement", "Agricultural Land", etc.
-    - `law` would match "Law", "Lawyer", but also "Criminal Law", "Contract Law", etc.
+    - `Agr` would match "Agreements", "Agriculture Law", etc.
+    - `law` would match "Lawyer", "Law Firm", but also "Criminal Law", "Contract Law", etc.
 
     Requirements:
     - Query must be at least 2 characters long (limited to 1024 characters)
@@ -273,7 +273,7 @@ async def search_label(request: Request, query: SearchText) -> OWLSearchResults:
             "definition": "Contract Formation is the event when a contract is formed and fully executed, meeting all legal requirements necessary for it to be binding and enforceable. This includes the elements of offer, acceptance, consideration, mutual assent, and legality of purpose.",
             ...
           },
-          95.0  // Relevance score (0-100)
+          100.0  // Relevance score (0-100)
         ],
         [...]
       ]
@@ -328,12 +328,12 @@ async def search_definition(request: Request, query: SearchText) -> OWLSearchRes
       "results": [
         [
           {
-            "iri": "rTn1gH6J3mLpOqZxS0uW9vY",
-            "label": "Real Property",
-            "definition": "Land and anything fixed, immovable, or permanently attached to it.",
+            "iri": "https://folio.openlegalstandard.org/RCwxVWPUdbPjn2tWtFJg6IZ",
+            "label": "Trespass",
+            "definition": "The act of unlawfully entering or interfering with someone else's property, whether it be real property or personal property, resulting in potential liability for the trespasser.",
             ...
           },
-          88.0  // Relevance score (0-100)
+          100.0  // Relevance score (0-100)
         ],
         [...]
       ]
@@ -394,9 +394,9 @@ async def search_llm_area_of_law(
       "results": [
         [
           {
-            "iri": "uY5tR1zX9vB7nM3kL7jH5gF",
-            "label": "Landlord-Tenant Law",
-            "definition": "Body of law that governs rental properties and agreements.",
+            "iri": "https://folio.openlegalstandard.org/RBjYepK2dGo0eMf20eWQmI3",
+            "label": "Landlord Tenant Law",
+            "definition": "Law that details the rights and duties of landlords and tenants",
             ...
           },
           0.92  // Relevance score
@@ -1157,7 +1157,7 @@ class ExpandedSearchResults(BaseModel):
 )
 async def search_llm_expanded(
     request: Request,
-    query: Annotated[str, Query(description="Text to find, 2 to 1,024 characters")],
+    query: Annotated[str, Query(description="Text to find, 2 to 1,024 characters", json_schema_extra={"example": "landlord"})],
     limit: int = Query(10, ge=1, le=50, description="Maximum number of results"),
     include_definitions: bool = Query(
         True, description="Also search class definitions (at half weight)"
