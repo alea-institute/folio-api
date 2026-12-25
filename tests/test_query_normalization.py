@@ -7,6 +7,8 @@ import pytest
 from folio import OWLClass
 
 from folio_api.label_index import _Haystacks
+from folio_api.query_normalization import QueryNormalizationMiddleware
+from folio_api.rate_limit import RateLimitMiddleware
 
 
 @pytest.fixture(scope="module")
@@ -97,3 +99,23 @@ def test_structured_search_keeps_ontology_order_and_limit(get, started_client):
     assert positions == sorted(set(positions))
     first = get("/search/query", any_text="ção", limit=7).json()["classes"]
     assert first == every[:7]
+
+
+@pytest.mark.parametrize(("accents", "converted"), [(1, True), (10_000, False)])
+@pytest.mark.asyncio
+async def test_only_query_strings_of_a_usable_length_are_converted(accents, converted):
+    seen = []
+
+    async def app(scope, receive, send):
+        seen.append(scope["query_string"])
+
+    raw = b"query=a" + b"%CC%81" * accents
+    scope = {"type": "http", "query_string": raw}
+    await QueryNormalizationMiddleware(app)(scope, None, None)
+    assert (seen != [raw]) is converted
+
+
+def test_the_rate_limiter_runs_before_the_conversion(started_client):
+    # Starlette lists the outermost middleware first.
+    order = [middleware.cls for middleware in started_client.app.user_middleware]
+    assert order.index(RateLimitMiddleware) < order.index(QueryNormalizationMiddleware)

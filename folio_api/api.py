@@ -349,6 +349,10 @@ def get_app() -> FastAPI:
         ),
     )
 
+    # Convert accented letters in queries to the form that labels use.
+    # Added before the rate limiter, so that a refused request does no work here.
+    app_instance.add_middleware(QueryNormalizationMiddleware)  # type: ignore
+
     # App-level rate limiting (portable across Caddy/Traefik/Coolify/Railway).
     # Added before CORS so that CORS ends up the OUTERMOST middleware and its
     # headers are applied even to a 429 — browsers can then read the rejection.
@@ -360,9 +364,6 @@ def get_app() -> FastAPI:
             RateLimitMiddleware,  # type: ignore
             config=rate_limit_config,
         )
-
-    # Convert accented letters in queries to the form that labels use.
-    app_instance.add_middleware(QueryNormalizationMiddleware)  # type: ignore
 
     # Enable CORS as this is a public API by default.
     app_instance.add_middleware(

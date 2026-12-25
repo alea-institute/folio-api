@@ -11,6 +11,10 @@ from urllib.parse import quote, unquote
 
 from starlette.types import ASGIApp, Receive, Scope, Send
 
+# Longer query strings pass through as they are. No label comes near this length, and
+# converting a long run of accents takes quadratic time.
+MAX_QUERY_STRING_BYTES = 16 * 1024
+
 # Runs of escaped non-ASCII bytes with the ASCII character that an accent may follow
 _ESCAPED_TEXT = re.compile(
     r"(?:[A-Za-z]|%[4-7][0-9A-Fa-f])?(?:%[89A-Fa-f][0-9A-Fa-f])+"
@@ -34,7 +38,11 @@ class QueryNormalizationMiddleware:
         self.app = app
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] == "http" and b"%" in scope["query_string"]:
+        if (
+            scope["type"] == "http"
+            and b"%" in scope["query_string"]
+            and len(scope["query_string"]) <= MAX_QUERY_STRING_BYTES
+        ):
             query = scope["query_string"].decode("latin-1")
             composed = _ESCAPED_TEXT.sub(_compose, query)
             scope = {**scope, "query_string": composed.encode("latin-1")}

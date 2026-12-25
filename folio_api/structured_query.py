@@ -114,10 +114,13 @@ def query_classes(
     if match_mode in ("exact", "substring"):
         # Queries arrive composed (NFC), but a few texts hold decomposed accents (NFD).
         decomposed = {
-            name: unicodedata.normalize("NFD", value) for name, value in patterns.items()
+            name: unicodedata.normalize("NFD", value)
+            for name, value in patterns.items()
         }
         if decomposed != patterns:
-            found = {owl_class.iri: owl_class for owl_class in results + query(decomposed)}
+            found = {
+                owl_class.iri: owl_class for owl_class in results + query(decomposed)
+            }
             in_order = sorted(found, key=folio.iri_to_index.__getitem__)
             return [found[iri] for iri in in_order[:limit]]
     return results
