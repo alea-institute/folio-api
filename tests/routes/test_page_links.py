@@ -1,7 +1,7 @@
 """Links between entity pages stay on this server and reach a page."""
 
 from html.parser import HTMLParser
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, quote, urlsplit
 
 import pytest
 from fastapi import FastAPI
@@ -116,3 +116,46 @@ def test_the_download_buttons_work_for_a_borrowed_class(pages, identifier):
         response = pages.get(href)
         assert response.status_code == 200
         assert response.headers["content-type"].startswith(media_type)
+
+
+class Downloads(Links):
+    """File name to address of each link that saves a file."""
+
+    def __init__(self, html):
+        self.files = {}
+        super().__init__(html)
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == "a" and "download" in attrs:
+            self.files[attrs["download"]] = attrs["href"]
+
+
+@pytest.mark.parametrize(
+    "path, name, identifier",
+    [
+        ("/R8pNPutX0TN6DlEqkyZuxSw/html", "Lessor", "R8pNPutX0TN6DlEqkyZuxSw"),
+        ("/taxonomy/class-details/R8pNPutX0TN6DlEqkyZuxSw", "Lessor", "R8pNPutX0TN6DlEqkyZuxSw"),
+        (f"/taxonomy/class-details/{ACTOR_PLAYER}", "Actor - Player", ACTOR_PLAYER),
+        ("/R6qohvM786wjw0MNQJg9Dq/html", "drafted", "R6qohvM786wjw0MNQJg9Dq"),
+        ("/properties/property-details/R6qohvM786wjw0MNQJg9Dq", "drafted", "R6qohvM786wjw0MNQJg9Dq"),
+        ("/properties/property-details/" + quote(LOCATED_IN, safe=""), "rdfs-locatedIn", "rdf-schema%23locatedIn"),
+    ],
+)
+def test_each_entity_view_saves_named_files(pages, path, name, identifier):
+    response = pages.get(path)
+    assert response.status_code == 200
+    files = Downloads(response.text).files
+    assert files == {
+        f"{name}.json": f"/{identifier}",
+        f"{name}.jsonld": f"/{identifier}/jsonld",
+        f"{name}.xml": f"/{identifier}/xml",
+        f"{name}.md": f"/{identifier}/markdown",
+    }
+    for href in files.values():
+        assert pages.get(href).status_code == 200
+
+
+def test_the_explorer_leads_to_the_full_page(pages):
+    html = pages.get(f"/taxonomy/class-details/{ACTOR_PLAYER}").text
+    assert f'href="/{ACTOR_PLAYER}/html"' in html
