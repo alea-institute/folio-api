@@ -931,7 +931,8 @@ async def query_concepts(
     - any_text: Match against all text fields
 
     Structural filters:
-    - branch: Limit to taxonomy branch (e.g., "AREA_OF_LAW", "CURRENCY")
+    - branch: Limit to taxonomy branch (e.g., "AREA_OF_LAW", "CURRENCY"), or a name
+      that `/taxonomy/branches` lists (e.g., "areas_of_law")
     - parent_iri: Only descendants of this IRI (transitive subClassOf)
     - has_children: true = non-leaf only, false = leaf only
     - deprecated: Include deprecated classes (default false)
