@@ -177,7 +177,7 @@
     
         // Handle selection with click or keyboard
         $('#search-input').on('typeahead:select', function (ev, suggestion) {
-            navigateToIRI(suggestion.iri + "/html");
+            navigateToIRI(entityHref(suggestion.iri, suggestion.entity_type));
         });
         
         // Add keyboard accessibility 
@@ -185,11 +185,26 @@
             if (e.key === 'Enter') {
                 const selectedSuggestion = $('.tt-cursor').data('suggestion');
                 if (selectedSuggestion) {
-                    navigateToIRI(selectedSuggestion.iri + "/html");
+                    navigateToIRI(entityHref(selectedSuggestion.iri, selectedSuggestion.entity_type));
                 }
             }
         });
     }
+
+    /**
+     * Page for an entity on this server; matches entity_href in ontologies.py.
+     * @param {string} iri - Entity IRI
+     * @param {string} [entityType] - 'property' in any case; anything else is a class
+     */
+    function entityHref(iri, entityType) {
+        const base = 'https://folio.openlegalstandard.org/';
+        if (iri.startsWith(base)) {
+            return `/${encodeURIComponent(iri.slice(base.length))}/html`;
+        }
+        const type = String(entityType).toLowerCase() === 'property' ? 'property' : 'class';
+        return `/explore/tree?${new URLSearchParams({ node: iri, type })}`;
+    }
+    window.entityHref = entityHref;
 
     /**
      * Navigates to the specified IRI URL

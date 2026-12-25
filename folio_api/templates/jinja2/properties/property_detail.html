@@ -98,7 +98,7 @@
                 <div class="flex flex-col">
                     <span class="text-gray-500 text-xs font-medium uppercase tracking-wide mb-1">Inverse Of</span>
                     {% if inverse_data %}
-                    <a href="/properties/tree?node={{ inverse_data.iri }}" class="text-blue-600 hover:underline">{{ inverse_data.label }}</a>
+                    <a href="/properties/tree?node={{ inverse_data.iri|urlencode }}" class="text-blue-600 hover:underline">{{ inverse_data.label }}</a>
                     {% else %}
                     <span class="text-gray-400 italic">N/A</span>
                     {% endif %}
@@ -159,7 +159,7 @@
                         {% for parent in parents %}
                         <li class="flex items-center">
                             <span class="text-blue-500 mr-2">&bull;</span>
-                            <a class="text-blue-700 hover:text-blue-900 hover:underline" href="/properties/tree?node={{ parent.iri }}">{{ parent.label }}</a>
+                            <a class="text-blue-700 hover:text-blue-900 hover:underline" href="/properties/tree?node={{ parent.iri|urlencode }}">{{ parent.label }}</a>
                         </li>
                         {% endfor %}
                     {% else %}
@@ -186,7 +186,7 @@
                             {% for child in children %}
                             <li class="flex items-center">
                                 <span class="text-green-500 mr-2">&bull;</span>
-                                <a class="text-green-700 hover:text-green-900 hover:underline" href="/properties/tree?node={{ child.iri }}">{{ child.label }}</a>
+                                <a class="text-green-700 hover:text-green-900 hover:underline" href="/properties/tree?node={{ child.iri|urlencode }}">{{ child.label }}</a>
                             </li>
                             {% endfor %}
                         {% else %}
@@ -207,7 +207,7 @@
                 </svg>
                 <p class="text-gray-700 text-sm font-medium uppercase tracking-wide">Inverse Property</p>
             </div>
-            <a class="text-purple-700 hover:text-purple-900 hover:underline font-medium" href="/properties/tree?node={{ inverse_data.iri }}">{{ inverse_data.label }}</a>
+            <a class="text-purple-700 hover:text-purple-900 hover:underline font-medium" href="/properties/tree?node={{ inverse_data.iri|urlencode }}">{{ inverse_data.label }}</a>
         </div>
         {% endif %}
     </section>
@@ -230,7 +230,7 @@
                         {% for cls in domain_classes %}
                         <li class="flex items-center">
                             <span class="text-teal-500 mr-2">&bull;</span>
-                            <a class="text-teal-700 hover:text-teal-900 hover:underline" href="{{ cls.iri }}/html">{{ cls.label }}</a>
+                            <a class="text-teal-700 hover:text-teal-900 hover:underline" href="{{ cls.iri|entity_href }}">{{ cls.label }}</a>
                         </li>
                         {% endfor %}
                     {% else %}
@@ -247,7 +247,7 @@
                         {% for cls in range_classes %}
                         <li class="flex items-center">
                             <span class="text-orange-500 mr-2">&bull;</span>
-                            <a class="text-orange-700 hover:text-orange-900 hover:underline" href="{{ cls.iri }}/html">{{ cls.label }}</a>
+                            <a class="text-orange-700 hover:text-orange-900 hover:underline" href="{{ cls.iri|entity_href }}">{{ cls.label }}</a>
                         </li>
                         {% endfor %}
                     {% else %}
@@ -334,7 +334,7 @@
             const node = evt.target;
             const nodeId = node.id();
             if (nodeId && (nodeId.startsWith('http') || nodeId.includes(':'))) {
-                window.location.href = nodeId + '/html';
+                window.location.href = entityHref(nodeId, node.data('entity_type'));
             }
         });
         

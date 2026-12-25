@@ -101,6 +101,7 @@ class Entity:
 class RecordingFolio:
     def __init__(self) -> None:
         self.subject = Entity(SUBJECT_IRI, "Example subject")
+        self.object_properties: list[Entity] = []
         self.triples: list[tuple[Entity, Entity, Entity]] = []
         self.lookups: list[str] = []
         self.searches: list[tuple[str, str | None, str | None]] = []
@@ -131,3 +132,19 @@ async def connections_client() -> AsyncIterator[tuple[httpx.AsyncClient, Recordi
         transport=httpx.ASGITransport(app=app), base_url="http://testserver"
     ) as client:
         yield client, folio
+
+
+async def test_connections_accepts_the_property_name_the_pages_show(connections_client):
+    """The site shows "governs" for a property stored as "folio:governs"."""
+    client, folio = connections_client
+    folio.object_properties = [Entity(PROPERTY_IRI, "folio:governs")]
+
+    for name in ("governs", "folio:governs", PROPERTY_IRI, "unknown"):
+        await client.get("/connections", params={"subject": SUBJECT_ID, "property": name})
+
+    assert [name for _, name, _ in folio.searches] == [
+        "folio:governs",
+        "folio:governs",
+        PROPERTY_IRI,
+        "unknown",
+    ]

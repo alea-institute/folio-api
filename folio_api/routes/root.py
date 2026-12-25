@@ -4,6 +4,7 @@ Root API routes for IRI resolution.
 
 # imports
 import json
+from xml.sax.saxutils import escape, quoteattr
 
 # packages
 from fastapi import APIRouter, Request, status
@@ -325,6 +326,11 @@ async def get_class_jsonld(request: Request, iri: str) -> JSONResponse:
             "owl": "http://www.w3.org/2002/07/owl#",
             "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
             "folio": "https://folio.openlegalstandard.org/",
+            # Without a type, linked-data readers take these IRIs for plain text.
+            "rdfs:subPropertyOf": {"@type": "@id"},
+            "rdfs:domain": {"@type": "@id"},
+            "rdfs:range": {"@type": "@id"},
+            "owl:inverseOf": {"@type": "@id"},
         },
         "@type": "owl:ObjectProperty",
         "@id": prop.iri,
@@ -388,20 +394,20 @@ async def get_class_xml(request: Request, iri: str) -> Response:
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<Ontology xmlns="http://www.w3.org/2002/07/owl#"',
         '         xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#">',
-        f'  <ObjectProperty IRI="{prop.iri}">',
+        f'  <ObjectProperty IRI={quoteattr(prop.iri)}>',
     ]
     if prop.label:
-        xml_parts.append(f'    <rdfs:label>{prop.label}</rdfs:label>')
+        xml_parts.append(f'    <rdfs:label>{escape(prop.label)}</rdfs:label>')
     if prop.definition:
-        xml_parts.append(f'    <rdfs:comment>{prop.definition}</rdfs:comment>')
+        xml_parts.append(f'    <rdfs:comment>{escape(prop.definition)}</rdfs:comment>')
     for p_iri in prop.sub_property_of:
-        xml_parts.append(f'    <SubObjectPropertyOf IRI="{p_iri}"/>')
+        xml_parts.append(f'    <SubObjectPropertyOf IRI={quoteattr(p_iri)}/>')
     for d_iri in prop.domain:
-        xml_parts.append(f'    <ObjectPropertyDomain IRI="{d_iri}"/>')
+        xml_parts.append(f'    <ObjectPropertyDomain IRI={quoteattr(d_iri)}/>')
     for r_iri in prop.range:
-        xml_parts.append(f'    <ObjectPropertyRange IRI="{r_iri}"/>')
+        xml_parts.append(f'    <ObjectPropertyRange IRI={quoteattr(r_iri)}/>')
     if prop.inverse_of:
-        xml_parts.append(f'    <InverseObjectProperties IRI="{prop.inverse_of}"/>')
+        xml_parts.append(f'    <InverseObjectProperties IRI={quoteattr(prop.inverse_of)}/>')
     xml_parts.append('  </ObjectProperty>')
     xml_parts.append('</Ontology>')
     return Response(content="\n".join(xml_parts), media_type="application/xml")
@@ -441,10 +447,6 @@ async def get_class_html(request: Request, iri: str) -> Response:
     """
     folio: FOLIO = request.app.state.folio
     entity, entity_type = _resolve_iri(folio, iri)
-    if not entity:
-        return Response(
-            status_code=404, content=json.dumps({"message": "Entity not found."})
-        )
 
     # Import JavaScript for typeahead search
     from pathlib import Path
@@ -453,6 +455,18 @@ async def get_class_html(request: Request, iri: str) -> Response:
         Path(__file__).parent.parent / "static" / "js" / "typeahead_search.js"
     )
     typeahead_js_source = typeahead_js_path.read_text(encoding="utf-8")
+
+    if not entity:
+        return request.app.state.templates.TemplateResponse(
+            "errors/not_found.html",
+            {
+                "request": request,
+                "identifier": iri,
+                "config": request.app.state.config,
+                "typeahead_js_source": typeahead_js_source,
+            },
+            status_code=status.HTTP_404_NOT_FOUND,
+        )
 
     if entity_type == "class":
         owl_class = entity
