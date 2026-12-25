@@ -7,7 +7,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, get_args
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
 from fastapi import HTTPException, Request
 from folio import FOLIO, OWLClass, OWLObjectProperty
@@ -164,6 +164,21 @@ def get_ontology(request: Request) -> OntologyEntry:
     return request.app.state.ontologies[key]
 
 
+def find_by_trailing_identifier(objects, value: str):
+    """Last-resort match on the end of an IRI, for links that lost or gained a prefix.
+
+    ``value`` must hold the whole final segment (after the last ``/`` or ``#``).
+    A fragment such as ``a`` ends thousands of IRIs and identifies none of them.
+    """
+    for obj in objects:
+        identifier = obj.iri.replace("#", "/").rsplit("/", 1)[-1]
+        if value.endswith(obj.iri) or (
+            obj.iri.endswith(value) and len(value) >= len(identifier)
+        ):
+            return obj
+    return None
+
+
 def _resolve(entry: OntologyEntry, value: str, *, property_: bool):
     ontology = entry.folio
     objects = ontology.object_properties if property_ else ontology.classes
@@ -187,7 +202,7 @@ def _resolve(entry: OntologyEntry, value: str, *, property_: bool):
         result = lookup(entry.iri_base + value)
     if result is not None:
         return result
-    return next((obj for obj in objects if obj.iri.endswith(value) or value.endswith(obj.iri)), None)
+    return find_by_trailing_identifier(objects, value)
 
 
 def resolve_class(entry: OntologyEntry, iri_or_id: str) -> OWLClass | None:
@@ -254,6 +269,17 @@ def canon_status_message(state: CanonState) -> str | None:
     if state == "ready":
         return None
     return "Canon loading" if state == "loading" else "Canon unavailable"
+
+
+def entity_href(iri: str, node_type: Literal["class", "property"] = "class") -> str:
+    """Link to an entity's page on the server that rendered the link.
+
+    Entities FOLIO borrows from other vocabularies (``rdfs:locatedIn``) have no
+    ``/{id}/html`` page of their own, so they open in the explorer.
+    """
+    if iri.startswith(FOLIO_IRI_BASE):
+        return f"/{quote(iri.removeprefix(FOLIO_IRI_BASE), safe='')}/html"
+    return "/explore/tree?" + urlencode({"node": iri, "type": node_type})
 
 
 def tree_redirect_url(request: Request, node_type: Literal["class", "property"]) -> str:

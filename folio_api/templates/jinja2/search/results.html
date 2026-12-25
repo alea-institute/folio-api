@@ -1,0 +1,46 @@
+{% extends "layouts/base.html" %}
+
+{% block title %}{% if searched %}{{ query }} - {% endif %}FOLIO Search{% endblock %}
+{% block meta_description %}Search FOLIO classes and properties by name{% endblock %}
+
+{% block navigation_buttons %}
+<a href="/taxonomy/browse" class="btn btn-secondary">Browse Classes</a>
+<a href="/properties/browse" class="btn btn-secondary">Browse Properties</a>
+{% endblock %}
+
+{% macro result(item, node_type) %}
+<li class="py-3">
+    <a href="{{ item.iri|entity_href(node_type) }}" class="font-semibold text-blue-600 hover:underline">{{ (item.label or item.preferred_label or item.iri)|strip_folio_prefix }}</a>
+    {% if item.definition %}<p class="text-sm text-gray-700 line-clamp-2">{{ item.definition }}</p>{% endif %}
+</li>
+{% endmacro %}
+
+{% macro results(title, items, more, noun, node_type) %}
+{% if items %}
+<section class="bg-white rounded-lg shadow p-6 mb-6">
+    <h3 class="text-xl font-semibold text-[--color-primary]">{{ title }}</h3>
+    {% if more %}<p class="text-sm text-gray-600">The first {{ items|length }} {{ noun }} are shown. Add a word to narrow the search.</p>{% endif %}
+    <ul class="divide-y divide-gray-200">{% for item in items %}{{ result(item, node_type) }}{% endfor %}</ul>
+</section>
+{% endif %}
+{% endmacro %}
+
+{% block content %}
+<h2 class="text-2xl font-semibold mb-4 text-[--color-primary]">{% if searched %}Results for “{{ query }}”{% else %}Search FOLIO{% endif %}</h2>
+<div class="max-w-3xl">
+    {% if not searched %}
+    <p class="text-gray-700">Enter 2 to 1,024 characters.</p>
+    {% elif not classes and not properties %}
+    <p class="text-gray-700">No matches for “{{ query }}”. Check the spelling, or browse the classes and properties above.</p>
+    {% endif %}
+    {{ results("Classes", classes, more_classes, "classes", "class") }}
+    {{ results("Properties", properties, more_properties, "properties", "property") }}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Typeahead search initialization
+    {{ typeahead_js_source|safe }}
+</script>
+{% endblock %}

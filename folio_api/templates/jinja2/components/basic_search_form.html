@@ -1,0 +1,4 @@
+<form action="/search" method="get" class="flex">
+    <input type="search" name="q" value="{{ query or '' }}" minlength="2" maxlength="1024" aria-label="Search FOLIO (basic mode)" placeholder="Search (basic mode)" class="w-full p-3 rounded-l-lg border border-gray-300 focus:outline-none focus:ring-2 text-gray-800">
+    <button type="submit" class="bg-white text-[--color-primary] font-semibold px-4 py-2 rounded-r-lg border border-gray-300 hover:bg-gray-100">Search</button>
+</form>
