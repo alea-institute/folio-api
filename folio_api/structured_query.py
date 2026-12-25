@@ -40,6 +40,35 @@ TEXT_FIELDS: dict[str, Fields] = {
     ),
 }
 
+# The branch names that /taxonomy/branches lists, mapped to the FOLIOTypes names
+# that FOLIO.query understands
+BRANCH_NAMES = {
+    "actors_players": "ACTOR_PLAYER",
+    "areas_of_law": "AREA_OF_LAW",
+    "asset_types": "ASSET_TYPE",
+    "communication_modalities": "COMMUNICATION_MODALITY",
+    "currencies": "CURRENCY",
+    "data_formats": "DATA_FORMAT",
+    "document_artifacts": "DOCUMENT_ARTIFACT",
+    "engagement_terms": "ENGAGEMENT_TERMS",
+    "events": "EVENT",
+    "forum_venues": "FORUMS_VENUES",
+    "governmental_bodies": "GOVERNMENTAL_BODY",
+    "industries": "INDUSTRY",
+    "languages": "LANGUAGE",
+    "folio_types": "FOLIO_TYPE",
+    "legal_authorities": "LEGAL_AUTHORITIES",
+    "legal_entities": "LEGAL_ENTITY",
+    "locations": "LOCATION",
+    "matter_narratives": "MATTER_NARRATIVE",
+    "matter_narrative_formats": "MATTER_NARRATIVE_FORMAT",
+    "objectives": "OBJECTIVES",
+    "services": "SERVICE",
+    "standards_compatibilities": "STANDARDS_COMPATIBILITY",
+    "statuses": "STATUS",
+    "system_identifiers": "SYSTEM_IDENTIFIERS",
+}
+
 
 def _matching(classes: list[OWLClass], fields: Fields, pattern: str) -> list[OWLClass]:
     texts = []
@@ -86,6 +115,8 @@ def query_classes(
 
     ``text`` holds the filters named in ``TEXT_FIELDS``.
     """
+    if branch is not None:
+        branch = BRANCH_NAMES.get(branch.lower(), branch)
     patterns = {name: value for name, value in text.items() if value is not None}
     whole_ontology = branch is None and parent_iri is None and country is None
     if match_mode == "fuzzy" and patterns and whole_ontology:
