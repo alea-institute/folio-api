@@ -80,3 +80,25 @@ def test_exact_matching_states_that_case_counts(operations, get):
     assert labels("lease") == []
     description = parameter(operations["/search/query"], "match_mode")["description"]
     assert "case included" in description
+
+
+def test_each_search_states_what_a_query_of_the_wrong_length_gets(
+    operations, started_client
+):
+    checked = 0
+    for number, path in enumerate(sorted(operations), 1):
+        if not path.startswith("/search/") or path.startswith("/search/query"):
+            continue
+        response = started_client.get(
+            path,
+            params={"query": "a"},
+            headers={"X-Forwarded-For": f"198.19.14.{number}"},
+        )
+        promise = parameter(operations[path], "query")["description"]
+        returns_empty_list = response.status_code == 200 and response.json() == {
+            "results": []
+        }
+        assert ("returns an empty list" in promise) == returns_empty_list, path
+        assert returns_empty_list or response.status_code == 400, path
+        checked += 1
+    assert checked > 20

@@ -1157,7 +1157,7 @@ class ExpandedSearchResults(BaseModel):
 )
 async def search_llm_expanded(
     request: Request,
-    query: SearchText,
+    query: Annotated[str, Query(description="Text to find, 2 to 1,024 characters")],
     limit: int = Query(10, ge=1, le=50, description="Maximum number of results"),
     include_definitions: bool = Query(
         True, description="Also search class definitions (at half weight)"
