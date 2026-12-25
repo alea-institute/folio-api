@@ -30,14 +30,14 @@
             <p class="text-gray-700 line-clamp-3" title="{{ item.prop.definition or 'No definition available' }}">{{ item.prop.definition or "No definition available" }}</p>
         </div>
         {% if item.domain_summary %}
-        <p class="text-xs text-teal-600 mb-1 truncate" title="Domain: {{ item.domain_summary }}">Domain: {{ item.domain_summary }}</p>
+        <p class="text-xs text-teal-700 mb-1 truncate" title="Domain: {{ item.domain_summary }}">Domain: {{ item.domain_summary }}</p>
         {% endif %}
         {% if item.range_summary %}
-        <p class="text-xs text-orange-600 mb-2 truncate" title="Range: {{ item.range_summary }}">Range: {{ item.range_summary }}</p>
+        <p class="text-xs text-orange-700 mb-2 truncate" title="Range: {{ item.range_summary }}">Range: {{ item.range_summary }}</p>
         {% endif %}
         <div class="flex justify-between items-center mt-auto">
             <span class="text-xs text-gray-500">{{ item.child_count }} sub-properties</span>
-            <a href="/properties/tree?node={{ item.prop.iri|urlencode }}" class="text-blue-500 text-sm font-medium">View details &rarr;</a>
+            <a href="/properties/tree?node={{ item.prop.iri|urlencode }}" class="text-blue-600 text-sm font-medium">View details &rarr;</a>
         </div>
     </div>
     {% endfor %}
@@ -51,7 +51,7 @@
             <div class="flex-1">
                 <h2 class="text-xl font-bold text-[--color-primary] mb-2">About FOLIO Object Properties</h2>
                 <p class="text-gray-700 mb-2">Object properties in FOLIO define relationships (verbs/predicates) between legal concepts, such as "drafted", "filed", "signed", and "governed by".</p>
-                <p class="text-gray-700">Explore the <a href="https://openlegalstandard.org/resources/folio-python-library/" class="text-blue-600 hover:underline">FOLIO Python Library</a> to integrate FOLIO ontology into your applications.</p>
+                <p class="text-gray-700">Explore the <a href="https://openlegalstandard.org/resources/folio-python-library/" class="text-blue-600 underline">FOLIO Python Library</a> to integrate FOLIO ontology into your applications.</p>
             </div>
             <div class="flex-1">
                 <h2 class="text-xl font-bold text-[--color-primary] mb-2">Resources</h2>
