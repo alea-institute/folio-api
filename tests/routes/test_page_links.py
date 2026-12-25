@@ -87,6 +87,16 @@ def test_folio_entities_open_their_own_page():
     assert entity_href(FOLIO_IRI_BASE + ACTOR_PLAYER) == f"/{ACTOR_PLAYER}/html"
 
 
+@pytest.mark.parametrize(
+    "identifier, node_type",
+    [(ACTOR_PLAYER, "class"), ("R6qohvM786wjw0MNQJg9Dq", "property")],
+)
+def test_the_tree_button_opens_the_tree_at_the_entity(pages, identifier, node_type):
+    links = Links(pages.get(f"/{identifier}/html").text).hrefs
+    trees = [parse_qs(urlsplit(href).query) for href in links if href.startswith("/explore/tree?")]
+    assert {"node": [FOLIO_IRI_BASE + identifier], "type": [node_type]} in trees
+
+
 def test_the_download_buttons_stay_on_this_server(pages):
     links = Links(pages.get(f"/{ACTOR_PLAYER}/html").text).hrefs
     for suffix, media_type in (
