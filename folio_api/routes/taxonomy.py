@@ -7,7 +7,7 @@ from pathlib import Path
 
 # packages
 from fastapi import APIRouter, Depends, Request, status
-from folio import FOLIO, FOLIO_TYPE_IRIS
+from folio import FOLIO, FOLIO_TYPE_IRIS, OWLClass
 from starlette.responses import Response, JSONResponse, RedirectResponse
 
 # project
@@ -776,6 +776,43 @@ async def get_node_data(
     return JSONResponse(content=result)
 
 
+def _path_from_root(folio: FOLIO, owl_class: OWLClass, root_iris) -> list[OWLClass]:
+    """Root-first path to a class, preferring one that starts at a visible root.
+
+    Parents are tried in stored order, so the first-parent chain wins whenever it
+    reaches one of ``root_iris``. A class with no visible root (retired or draft
+    branches) keeps its first-parent chain. Neither walk revisits a class, so a
+    parent cycle cannot loop.
+    """
+    roots = set(root_iris)
+    child_of: dict[str, OWLClass | None] = {}
+    pending: list[tuple[OWLClass, OWLClass | None]] = [(owl_class, None)]
+    while pending:
+        current, child = pending.pop()
+        if current.iri in child_of:
+            continue
+        child_of[current.iri] = child
+        if current.iri in roots:
+            path = [current]
+            while (child := child_of[path[-1].iri]) is not None:
+                path.append(child)
+            return path
+        for parent_iri in reversed(current.sub_class_of or ()):
+            if parent_iri != OWL_THING and (parent := folio[parent_iri]):
+                pending.append((parent, current))
+
+    path = [owl_class]
+    visited = {owl_class.iri}
+    while path[0].sub_class_of:
+        parent_iri = path[0].sub_class_of[0]
+        parent = None if parent_iri == OWL_THING else folio[parent_iri]
+        if not parent or parent.iri in visited:
+            break
+        visited.add(parent.iri)
+        path.insert(0, parent)
+    return path
+
+
 @router.get(
     "/tree/path/{iri:path}",
     tags=["taxonomy"],
@@ -793,7 +830,8 @@ async def get_path_to_node(
 
     This endpoint is useful for expanding the tree to show a specific node that
     may be deep in the hierarchy. It returns an ordered array of nodes representing
-    the full path from a root node to the requested node.
+    the full path from a root node to the requested node. A class with several
+    parents gets the first path that starts at a root shown in the tree.
 
     Args:
         request (Request): FastAPI request object
@@ -812,49 +850,14 @@ async def get_path_to_node(
             status_code=status.HTTP_404_NOT_FOUND,
         )
 
-    # Start building the path from the current node
-    path = []
-    current = owl_class
-
-    # Add current node to path
-    path.insert(
-        0,
+    path = [
         {
-            "iri": current.iri,
-            "label": current.label or "Unnamed Class",
-            "id": current.iri.split("/")[-1]
-            if current.iri.startswith("http")
-            else current.iri,
-        },
-    )
-
-    # Traverse up the parent hierarchy to build the path
-    while current and hasattr(current, "sub_class_of") and current.sub_class_of:
-        # Get the first parent - assuming a tree structure
-        # In a multi-inheritance scenario, we would need to choose which path to follow
-        parent_iri = current.sub_class_of[0]
-
-        # Skip owl:Thing as it's not part of our visible tree
-        if parent_iri == "http://www.w3.org/2002/07/owl#Thing":
-            break
-
-        parent = folio[parent_iri]
-        if parent:
-            # Add parent to the beginning of the path
-            path.insert(
-                0,
-                {
-                    "iri": parent.iri,
-                    "label": parent.label or "Unnamed Class",
-                    "id": parent.iri.split("/")[-1]
-                    if parent.iri.startswith("http")
-                    else parent.iri,
-                },
-            )
-            current = parent
-        else:
-            # If parent not found, stop traversal
-            break
+            "iri": node.iri,
+            "label": node.label or "Unnamed Class",
+            "id": node.iri.split("/")[-1] if node.iri.startswith("http") else node.iri,
+        }
+        for node in _path_from_root(folio, owl_class, entry.root_class_iris)
+    ]
 
     return JSONResponse(content={"path": path})
 
