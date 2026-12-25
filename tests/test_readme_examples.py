@@ -3,10 +3,13 @@
 import json
 import re
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+
+from folio_api import api
 
 README = (Path(__file__).resolve().parents[1] / "README.md").read_text(encoding="utf-8")
 
@@ -38,6 +41,24 @@ def test_documented_path_exists(client, path):
 def test_documented_connections_example_returns_rows(client):
     example = re.search(r"`(/connections\?[^`]+)`", README)[1]
     assert client.get(example).json()
+
+
+PROVIDERS = re.findall(r'^- [^\n`]+`(\{"type".*?\})`$', README, re.M)
+
+
+@pytest.mark.parametrize("llm", PROVIDERS, ids=lambda text: json.loads(text)["type"])
+def test_each_provider_example_turns_search_on(monkeypatch, llm):
+    settings = {}
+    # Stand-ins, because the suite refuses to build a provider's client.
+    clients = dict.fromkeys(api._LLM_CLASSES, SimpleNamespace)
+    monkeypatch.setattr(api, "_LLM_CLASSES", clients)
+    monkeypatch.setattr(api, "FOLIO", lambda **given: settings.update(given))
+    for name in ("OPENAI", "ANTHROPIC", "GOOGLE", "XAI"):
+        monkeypatch.setenv(f"{name}_API_KEY", "not-a-real-key")
+    monkeypatch.delenv("VLLM_API_KEY", raising=False)
+    source = {"source": "github", "repository": "owner/name", "branch": "main"}
+    api.initialize_folio(source, json.loads(llm))
+    assert settings["llm"] is not None
 
 
 @pytest.mark.parametrize("block", re.findall(r"```json\n(.*?)```", README, re.S))
