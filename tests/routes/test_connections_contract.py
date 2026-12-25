@@ -87,7 +87,8 @@ async def test_connections_returns_404_for_missing_subject(
     response = await client.get("/connections", params={"subject": subject})
 
     assert response.status_code == 404, response.text
-    assert response.json() == {"error": f"Subject not found: {subject}"}
+    error = f"Subject not found: {subject}"
+    assert response.json() == {"error": error, "detail": error}
     assert folio.lookups == expected_lookups
     assert folio.searches == []
 
