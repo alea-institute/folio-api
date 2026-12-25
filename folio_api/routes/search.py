@@ -12,7 +12,7 @@ from folio import FOLIO, OWLClass
 from pydantic import BaseModel, Field
 
 # project
-from folio_api.folio_compat import unique_classes
+from folio_api.folio_compat import ranked_results, unique_classes
 from folio_api.label_index import get_label_index
 from folio_api.models import OWLClassList, OWLSearchResults, OWLObjectPropertyList
 
@@ -242,7 +242,7 @@ async def search_label(request: Request, query: str) -> OWLSearchResults:
         return OWLSearchResults(results=[])
 
     folio: FOLIO = request.app.state.folio
-    return OWLSearchResults(results=folio.search_by_label(query))
+    return OWLSearchResults(results=ranked_results(folio.search_by_label, query))
 
 
 @router.get(
@@ -300,7 +300,7 @@ async def search_definition(request: Request, query: str) -> OWLSearchResults:
         return OWLSearchResults(results=[])
 
     folio: FOLIO = request.app.state.folio
-    return OWLSearchResults(results=folio.search_by_definition(query))
+    return OWLSearchResults(results=ranked_results(folio.search_by_definition, query))
 
 
 @router.get(

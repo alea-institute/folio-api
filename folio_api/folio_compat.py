@@ -10,6 +10,7 @@ on PyPI.
 
 import logging
 import time
+from collections.abc import Callable
 from functools import lru_cache
 from typing import Iterable
 
@@ -22,6 +23,22 @@ SEARCH_CACHE_SIZE = 128
 
 # Any real word works; it only has to reach the index build.
 _WARMUP_QUERY = "contract"
+
+# Results returned, and hits ranked to choose them
+_RESULTS = 10
+_RANKED_HITS = 100
+
+
+def ranked_results(search: Callable[..., list], query: str) -> list:
+    """Run a FOLIO label or definition search with a fixed order for equal scores.
+
+    The BM25 index returns equal scores in random order and cuts the list there,
+    so the same query returned different classes each time. Rank more hits than
+    needed, and break ties by label and then by IRI.
+    """
+    hits = search(query, limit=_RANKED_HITS)
+    hits.sort(key=lambda hit: (-hit[1], hit[0].label or "", hit[0].iri))
+    return hits[:_RESULTS]
 
 
 def bound_folio_search_cache(maxsize: int = SEARCH_CACHE_SIZE) -> bool:
