@@ -19,8 +19,9 @@
 {% endblock %}
 
 {% block navigation_buttons %}
-{# This server's own address: a copy of the site must not send readers to the public one. #}
-{% set data_url = (owl_class.iri|entity_href).removesuffix("/html") %}
+{# This server's own address: a copy of the site must not send readers to the public one.
+   The last segment also names a class from an outside namespace, such as owl#Thing. #}
+{% set data_url = "/" ~ owl_class.iri.rsplit("/", 1)[-1]|urlencode %}
 <div class="bg-gray-50 border border-gray-100 rounded-lg p-3 mb-4 shadow-sm">
     <div class="flex flex-col md:flex-row md:items-center space-y-4 md:space-y-0">
         <!-- Navigation buttons section -->

@@ -100,3 +100,19 @@ def test_the_download_buttons_stay_on_this_server(pages):
         response = pages.get(href)
         assert response.status_code == 200
         assert response.headers["content-type"].startswith(media_type)
+
+
+@pytest.mark.parametrize("identifier", ["agent", "owl%23Thing"])
+def test_the_download_buttons_work_for_a_borrowed_class(pages, identifier):
+    links = Links(pages.get(f"/{identifier}/html").text).hrefs
+    for suffix, media_type in (
+        ("", "application/json"),
+        ("/jsonld", "application/ld+json"),
+        ("/xml", "application/xml"),
+        ("/markdown", "text/markdown"),
+    ):
+        href = f"/{identifier}{suffix}"
+        assert href in links
+        response = pages.get(href)
+        assert response.status_code == 200
+        assert response.headers["content-type"].startswith(media_type)
