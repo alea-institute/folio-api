@@ -33,6 +33,7 @@ class FOLIOGraphInfo(BaseModel):
         ```json
         {
           "num_classes": 1025,
+          "num_properties": 175,
           "title": "FOLIO Ontology",
           "description": "Federated Open Legal Information Ontology",
           "source_type": "github",
@@ -109,6 +110,7 @@ class HealthResponse(BaseModel):
           "status": "healthy",
           "folio_graph": {
             "num_classes": 1025,
+            "num_properties": 175,
             "title": "FOLIO Ontology",
             "description": "Federated Open Legal Information Ontology",
             "source_type": "github",
