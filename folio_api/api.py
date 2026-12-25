@@ -38,6 +38,7 @@ import folio_api.routes.explore
 import folio_api.routes.connections
 from folio_api.api_config import load_config
 from folio_api.folio_compat import bound_folio_search_cache, warm_search_indices
+from folio_api.head_requests import HeadRequestMiddleware
 from folio_api.label_index import get_label_index
 from folio_api.mcp_telemetry import DEFAULT_DIR as DEFAULT_TELEMETRY_DIR, MCPTelemetry
 from folio_api.ontologies import (
@@ -348,6 +349,10 @@ def get_app() -> FastAPI:
             DEFAULT_MAX_BYTES if cache_mb is None else int(float(cache_mb) * 1024 * 1024)
         ),
     )
+
+    # HEAD runs the GET route, so it can use the cache above, and the rate limiter
+    # below still counts it.
+    app_instance.add_middleware(HeadRequestMiddleware)  # type: ignore
 
     # App-level rate limiting (portable across Caddy/Traefik/Coolify/Railway).
     # Added before CORS so that CORS ends up the OUTERMOST middleware and its
