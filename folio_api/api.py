@@ -37,7 +37,9 @@ import folio_api.routes.properties
 import folio_api.routes.explore
 import folio_api.routes.connections
 from folio_api.api_config import load_config
-from folio_api.folio_compat import bound_folio_search_cache, warm_search_indices
+from folio_api.folio_compat import (
+    bound_folio_search_cache, release_source_document, warm_search_indices,
+)
 from folio_api.head_requests import HeadRequestMiddleware
 from folio_api.label_index import get_label_index
 from folio_api.mcp_telemetry import DEFAULT_DIR as DEFAULT_TELEMETRY_DIR, MCPTelemetry
@@ -139,6 +141,7 @@ async def lifespan_handler(app_instance: FastAPI):
         app_instance.state.config["folio"],
         app_instance.state.config["llm"],
     )
+    release_source_document(app_instance.state.folio)
 
     # Build folio-python's lazy search indices now (kaos BM25 build is ~1 s and
     # holds the GIL) so the first user search does not pay for it.

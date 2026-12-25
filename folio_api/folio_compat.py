@@ -8,6 +8,7 @@ be swapped for another build; remove it once a bounded release is the floor
 on PyPI.
 """
 
+import ctypes
 import logging
 import time
 from collections.abc import Callable
@@ -81,6 +82,19 @@ def bound_folio_search_cache(maxsize: int = SEARCH_CACHE_SIZE) -> bool:
         return False
     FOLIO._basic_search = staticmethod(lru_cache(maxsize=maxsize)(wrapper.__wrapped__))
     return True
+
+
+def release_source_document(folio: FOLIO) -> None:
+    """Free the parsed OWL file, which FOLIO keeps but never reads after loading.
+
+    The document takes about 90 MB, more than a quarter of the loaded ontology. The C
+    library holds on to freed memory, so ask it to return the pages where it can.
+    """
+    folio.tree = None
+    try:
+        ctypes.CDLL(None).malloc_trim(0)
+    except (AttributeError, OSError, TypeError):
+        pass  # not glibc: the allocator reuses the memory instead
 
 
 def unique_classes(classes: Iterable[OWLClass]) -> list[OWLClass]:
