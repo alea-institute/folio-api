@@ -11,6 +11,7 @@ from folio import FOLIO, OWLClass, OWLObjectProperty
 from starlette.responses import JSONResponse, Response
 
 # project
+from folio_api.ontologies import find_by_trailing_identifier
 from folio_api.rendering import get_node_neighbors, get_property_neighbors, strip_folio_prefix
 
 # API router
@@ -58,13 +59,13 @@ def _resolve_iri(folio: FOLIO, iri: str):
         if prop:
             return prop, "property"
 
-    # Strategy 4: Scan all for suffix match
-    for cls in folio.classes:
-        if hasattr(cls, "iri") and (cls.iri.endswith(iri) or iri.endswith(cls.iri)):
-            return cls, "class"
-    for p in folio.object_properties:
-        if p.iri.endswith(iri) or iri.endswith(p.iri):
-            return p, "property"
+    # Strategy 4: Match the end of an IRI, whole final segment only
+    owl_class = find_by_trailing_identifier(folio.classes, iri)
+    if owl_class:
+        return owl_class, "class"
+    prop = find_by_trailing_identifier(folio.object_properties, iri)
+    if prop:
+        return prop, "property"
 
     return None, None
 
