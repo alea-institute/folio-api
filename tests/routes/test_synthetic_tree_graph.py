@@ -274,6 +274,67 @@ async def test_property_path_stops_at_repeated_iri(
 
 
 @pytest.mark.parametrize(
+    ("parents", "expected"),
+    [
+        pytest.param({}, ("root", "left", "shared"), id="first-parent"),
+        pytest.param(
+            {"left": ["draft"]}, ("root", "right", "shared"), id="second-parent"
+        ),
+        pytest.param(
+            {"left": ["draft", "root"]},
+            ("root", "left", "shared"),
+            id="second-grandparent",
+        ),
+        pytest.param(
+            {"left": ["draft"], "right": ["draft"]},
+            ("draft", "left", "shared"),
+            id="no-visible-root",
+        ),
+        pytest.param(
+            {"left": ["shared"]}, ("root", "right", "shared"), id="cycle-then-root"
+        ),
+        pytest.param(
+            {"left": ["shared"], "right": ["shared"]},
+            ("left", "shared"),
+            id="cycle-only",
+        ),
+    ],
+)
+async def test_class_path_prefers_a_visible_root_and_stops_at_cycles(
+    topology_client, topology_folio, monkeypatch, parents, expected
+):
+    # "pruned" stands in for a draft branch: top level, but not a curated root.
+    names = {"draft": "pruned"}
+    pruned = topology_folio[iri("class", "pruned")]
+    pruned.sub_class_of = ["http://www.w3.org/2002/07/owl#Thing"]
+    for child, parent_names in parents.items():
+        topology_folio[iri("class", child)].sub_class_of = [
+            iri("class", names.get(name, name)) for name in parent_names
+        ]
+    lookups = 0
+    get_class = FOLIO.__getitem__
+
+    def bounded_get_class(folio, item):
+        nonlocal lookups
+        lookups += 1
+        assert lookups <= 30, "Class path exceeded lookup budget"
+        return get_class(folio, item)
+
+    monkeypatch.setattr(FOLIO, "__getitem__", bounded_get_class)
+    selected = quote(iri("class", "shared"), safe="")
+    response = await topology_client.get(f"/taxonomy/tree/path/{selected}")
+
+    assert response.status_code == 200, response.text
+    path = [names.get(name, name) for name in expected]
+    assert [node["iri"] for node in response.json()["path"]] == [
+        iri("class", name) for name in path
+    ]
+    assert [node["id"] for node in response.json()["path"]] == [
+        f"class-{name}" for name in path
+    ]
+
+
+@pytest.mark.parametrize(
     ("path", "identifier", "error"),
     [
         (GRAPH_PATH, "missing-entity", "Entity not found: missing-entity"),

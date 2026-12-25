@@ -5,6 +5,8 @@ import re
 
 import pytest
 
+from folio_api.ontologies import entity_href
+
 
 class Tags(HTMLParser):
     def __init__(self, html):
@@ -169,9 +171,9 @@ def test_folio_panel_links_and_missing_context(client, kind, relation):
     assert html == template.render(**context)
     anchors = Tags(html).find('a')
     if relation in ('see_also', 'domain_properties', 'range_properties', 'domain_classes', 'range_classes'):
-        prefix = '/' if relation in ('domain_properties', 'range_properties') else ''
+        node_type = 'property' if relation in ('domain_properties', 'range_properties') else 'class'
         for item in RELATIONS:
-            assert any(a.get('href') == prefix + item['iri'] + '/html' for a in anchors)
+            assert any(a.get('href') == entity_href(item['iri'], node_type) for a in anchors)
     else:
         for item in [PRESENT] if relation == 'inverse' else RELATIONS:
             assert any(a.get('onclick') == f"selectNodeByIri('{item['iri']}'); return false;" for a in anchors)

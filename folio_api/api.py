@@ -39,7 +39,9 @@ from folio_api.api_config import load_config
 from folio_api.folio_compat import bound_folio_search_cache, warm_search_indices
 from folio_api.label_index import get_label_index
 from folio_api.mcp_telemetry import DEFAULT_DIR as DEFAULT_TELEMETRY_DIR, MCPTelemetry
-from folio_api.ontologies import OntologyRegistry, build_property_children, make_folio_entry
+from folio_api.ontologies import (
+    OntologyRegistry, build_property_children, entity_href, make_folio_entry,
+)
 from folio_api.rate_limit import RateLimitConfig, RateLimitMiddleware
 from folio_api.response_cache import DEFAULT_MAX_BYTES, ResponseCacheMiddleware
 
@@ -417,6 +419,8 @@ def get_app() -> FastAPI:
     app_instance.state.templates.env.filters["english_alternative_labels"] = (
         english_alternative_labels
     )
+
+    app_instance.state.templates.env.filters["entity_href"] = entity_href
 
     # Attach the routes
     app_instance.include_router(folio_api.routes.info.router)

@@ -14,7 +14,8 @@ from starlette.responses import Response, JSONResponse, RedirectResponse
 from folio_api.rendering import get_property_neighbors, strip_folio_prefix
 
 from folio_api.ontologies import (
-    HIDDEN_ROOT_PROPERTY_IRIS, OntologyEntry, get_ontology, resolve_property, tree_redirect_url,
+    HIDDEN_ROOT_PROPERTY_IRIS, OntologyEntry, find_by_trailing_identifier, get_ontology,
+    resolve_property, tree_redirect_url,
 )
 
 # API router
@@ -46,12 +47,8 @@ def _find_property(folio: FOLIO, iri: str) -> OWLObjectProperty | None:
         if prop:
             return prop
 
-    # Strategy 4: Scan all properties for suffix match
-    for p in folio.object_properties:
-        if p.iri.endswith(iri) or iri.endswith(p.iri):
-            return p
-
-    return None
+    # Strategy 4: Match the end of an IRI, whole final segment only
+    return find_by_trailing_identifier(folio.object_properties, iri)
 
 
 def _is_root_property(prop: OWLObjectProperty) -> bool:
