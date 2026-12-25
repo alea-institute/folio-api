@@ -78,7 +78,8 @@ The easiest way to run the FOLIO API is using our Docker Compose setup:
    ./run.sh
    ```
    
-   This will start the API and a Caddy reverse proxy. The API will be available at http://localhost/docs.
+   This will start the API and a Caddy reverse proxy. The API will be available at http://localhost:8000/docs.
+   Caddy answers only for the host names in `docker/Caddyfile`; replace them with your own to serve the API on your domain.
 
 ### Development Mode
 
@@ -92,6 +93,8 @@ This will:
 - Mount your local code directory into the container
 - Enable hot-reloading (the server restarts when code changes)
 - Run in the foreground with visible logs
+
+The API will be available at http://localhost/docs, through Caddy, and at http://localhost:8000/docs.
 
 ### Available Commands
 
