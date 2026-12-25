@@ -11,6 +11,7 @@ from folio import FOLIO, OWLClass, OWLObjectProperty
 from starlette.responses import JSONResponse, Response
 
 # project
+from folio_api.models.owl import OWLPropertyEntity
 from folio_api.ontologies import find_by_trailing_identifier
 from folio_api.rendering import get_node_neighbors, get_property_neighbors, strip_folio_prefix
 
@@ -70,6 +71,13 @@ def _resolve_iri(folio: FOLIO, iri: str):
     return None, None
 
 
+def describe_entity(entity: OWLClass | OWLObjectProperty) -> OWLClass:
+    """Give a property its own relationships on top of the class-shaped fields."""
+    if isinstance(entity, OWLObjectProperty):
+        return OWLPropertyEntity(**entity.model_dump())
+    return entity
+
+
 # redirect GET / to /explore/tree (the human-facing FOLIO ontology explorer)
 @router.get(
     "/",
@@ -114,7 +122,7 @@ async def root_redirect() -> Response:
 @router.get(
     "/{iri}",
     tags=["ontology"],
-    response_model=OWLClass,
+    response_model=OWLClass | OWLPropertyEntity,
     summary="Get Class by IRI (JSON)",
     description="Retrieves ontology class information by its IRI identifier in JSON format",
     status_code=status.HTTP_200_OK,
@@ -141,7 +149,7 @@ async def root_redirect() -> Response:
         },
     },
 )
-async def get_class(request: Request, iri: str) -> OWLClass:
+async def get_class(request: Request, iri: str) -> OWLClass | OWLPropertyEntity:
     """
     Retrieve detailed information about a FOLIO ontology class or property by its IRI in JSON format.
 
@@ -149,6 +157,9 @@ async def get_class(request: Request, iri: str) -> OWLClass:
     - Label and definition
     - Parent and child relationships
     - Additional metadata
+
+    A property returns the same fields as a class plus `sub_property_of`, `domain`,
+    `range`, and `inverse_of`.
 
     The IRI parameter is typically the unique identifier, such as `R8pNPutX0TN6DlEqkyZuxSw`.
 
@@ -164,7 +175,7 @@ async def get_class(request: Request, iri: str) -> OWLClass:
             content={"message": "Entity not found."},
         )
 
-    return entity
+    return describe_entity(entity)
 
 
 @router.get(
