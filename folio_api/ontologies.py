@@ -13,6 +13,7 @@ from fastapi import HTTPException, Request
 from folio import FOLIO, OWLClass, OWLObjectProperty
 from folio.graph import DEFAULT_CACHE_DIR
 
+from folio_api.folio_compat import release_source_document
 from folio_api.label_index import get_label_index
 
 CANON_SOURCE_URL = "https://raw.githubusercontent.com/CatholicOS/ontology-semantic-canon/main/sources/ontology-semantic-canon.owl"
@@ -243,6 +244,7 @@ def build_canon_entry() -> OntologyEntry:
     except (AttributeError, OSError):
         pass
     canon = FOLIO(source_type="http", http_url=CANON_SOURCE_URL, use_cache=True, llm=None)
+    release_source_document(canon)
     roots = [
         cls for cls in canon.classes
         if cls.iri != OWL_THING and not (cls.label or "").startswith("ZZZ")
