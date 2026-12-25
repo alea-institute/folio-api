@@ -20,15 +20,27 @@ from folio_api.rendering import get_node_neighbors, strip_folio_prefix
 
 from folio_api.errors import not_found
 from folio_api.models.answers import (
-    BranchCounts, ClassNode, TreeLevel, TreePath, TreeSearchResult,
+    BranchCounts,
+    ClassNode,
+    TreeLevel,
+    TreePath,
+    TreeSearchResult,
 )
 from folio_api.openapi_docs import (
-    EXPLORER_REDIRECT, ONTOLOGY_PARAMETER, answer, tree_responses,
+    EXPLORER_REDIRECT,
+    ONTOLOGY_PARAMETER,
+    answer,
+    tree_responses,
 )
 from folio_api.parameters import BranchDepth, EntityPath, NodeId, TreeSearchText
 from folio_api.routes.search import query_length_check
 from folio_api.ontologies import (
-    OWL_THING, ROOT_CLASS_IRI_IDS, OntologyEntry, get_ontology, resolve_class, tree_redirect_url,
+    OWL_THING,
+    ROOT_CLASS_IRI_IDS,
+    OntologyEntry,
+    get_ontology,
+    resolve_class,
+    tree_redirect_url,
 )
 
 # API router
@@ -52,7 +64,7 @@ router = APIRouter(prefix="/taxonomy", tags=["taxonomy"])
                             {
                                 "iri": "https://folio.openlegalstandard.org/R8eT1bTptg5J6ZfnwSUQYpf",
                                 "label": "Role in Document",
-                                "definition": "A \"Role in Document\" is a specific position or responsibility held by an individual, such as a Filer, Editor, or Author, in relation to a legal document or matter.",
+                                "definition": 'A "Role in Document" is a specific position or responsibility held by an individual, such as a Filer, Editor, or Author, in relation to a legal document or matter.',
                             },
                             {
                                 "iri": "https://folio.openlegalstandard.org/R9x6yqzHQfo3MF4rxIcPupm",
@@ -66,7 +78,9 @@ router = APIRouter(prefix="/taxonomy", tags=["taxonomy"])
         },
     },
 )
-async def get_actor_player(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
+async def get_actor_player(
+    request: Request, max_depth: BranchDepth = 1
+) -> OWLClassList:
     """
     Retrieve all classes of type 'Actor Player' from the FOLIO ontology.
 
@@ -116,7 +130,9 @@ async def get_actor_player(request: Request, max_depth: BranchDepth = 1) -> OWLC
     # If max_depth is not an integer, FastAPI will return a 422 Unprocessable Entity error
 
     folio: FOLIO = request.app.state.folio
-    return OWLClassList(classes=unique_classes(folio.get_player_actors(max_depth=max_depth)))
+    return OWLClassList(
+        classes=unique_classes(folio.get_player_actors(max_depth=max_depth))
+    )
 
 
 @router.get(
@@ -129,14 +145,18 @@ async def get_actor_player(request: Request, max_depth: BranchDepth = 1) -> OWLC
 async def get_area_of_law(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
     """List the classes below Area of Law, down to `max_depth` levels."""
     folio: FOLIO = request.app.state.folio
-    return OWLClassList(classes=unique_classes(folio.get_areas_of_law(max_depth=max_depth)))
+    return OWLClassList(
+        classes=unique_classes(folio.get_areas_of_law(max_depth=max_depth))
+    )
 
 
 @router.get("/asset_type", tags=["taxonomy"], response_model=OWLClassList)
 async def get_asset_type(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
     """List the classes below Asset Type, down to `max_depth` levels."""
     folio: FOLIO = request.app.state.folio
-    return OWLClassList(classes=unique_classes(folio.get_asset_types(max_depth=max_depth)))
+    return OWLClassList(
+        classes=unique_classes(folio.get_asset_types(max_depth=max_depth))
+    )
 
 
 @router.get("/communication_modality", tags=["taxonomy"], response_model=OWLClassList)
@@ -154,28 +174,40 @@ async def get_communication_modality(
 async def get_currency(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
     """List the classes below Currency, down to `max_depth` levels."""
     folio: FOLIO = request.app.state.folio
-    return OWLClassList(classes=unique_classes(folio.get_currencies(max_depth=max_depth)))
+    return OWLClassList(
+        classes=unique_classes(folio.get_currencies(max_depth=max_depth))
+    )
 
 
 @router.get("/data_format", tags=["taxonomy"], response_model=OWLClassList)
 async def get_data_format(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
     """List the classes below Data Format, down to `max_depth` levels."""
     folio: FOLIO = request.app.state.folio
-    return OWLClassList(classes=unique_classes(folio.get_data_formats(max_depth=max_depth)))
+    return OWLClassList(
+        classes=unique_classes(folio.get_data_formats(max_depth=max_depth))
+    )
 
 
 @router.get("/document_artifact", tags=["taxonomy"], response_model=OWLClassList)
-async def get_document_artifact(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
+async def get_document_artifact(
+    request: Request, max_depth: BranchDepth = 1
+) -> OWLClassList:
     """List the classes below Document / Artifact, down to `max_depth` levels."""
     folio: FOLIO = request.app.state.folio
-    return OWLClassList(classes=unique_classes(folio.get_document_artifacts(max_depth=max_depth)))
+    return OWLClassList(
+        classes=unique_classes(folio.get_document_artifacts(max_depth=max_depth))
+    )
 
 
 @router.get("/engagement_terms", tags=["taxonomy"], response_model=OWLClassList)
-async def get_engagement_terms(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
+async def get_engagement_terms(
+    request: Request, max_depth: BranchDepth = 1
+) -> OWLClassList:
     """List the classes below Engagement Terms, down to `max_depth` levels."""
     folio: FOLIO = request.app.state.folio
-    return OWLClassList(classes=unique_classes(folio.get_engagement_terms(max_depth=max_depth)))
+    return OWLClassList(
+        classes=unique_classes(folio.get_engagement_terms(max_depth=max_depth))
+    )
 
 
 @router.get("/event", tags=["taxonomy"], response_model=OWLClassList)
@@ -186,59 +218,85 @@ async def get_event(request: Request, max_depth: BranchDepth = 1) -> OWLClassLis
 
 
 @router.get("/forums_venues", tags=["taxonomy"], response_model=OWLClassList)
-async def get_forums_venues(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
+async def get_forums_venues(
+    request: Request, max_depth: BranchDepth = 1
+) -> OWLClassList:
     """List the classes below Forums and Venues, down to `max_depth` levels."""
     folio: FOLIO = request.app.state.folio
-    return OWLClassList(classes=unique_classes(folio.get_forum_venues(max_depth=max_depth)))
+    return OWLClassList(
+        classes=unique_classes(folio.get_forum_venues(max_depth=max_depth))
+    )
 
 
 @router.get("/governmental_body", tags=["taxonomy"], response_model=OWLClassList)
-async def get_governmental_body(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
+async def get_governmental_body(
+    request: Request, max_depth: BranchDepth = 1
+) -> OWLClassList:
     """List the classes below Governmental Body, down to `max_depth` levels."""
     folio: FOLIO = request.app.state.folio
-    return OWLClassList(classes=unique_classes(folio.get_governmental_bodies(max_depth=max_depth)))
+    return OWLClassList(
+        classes=unique_classes(folio.get_governmental_bodies(max_depth=max_depth))
+    )
 
 
 @router.get("/industry", tags=["taxonomy"], response_model=OWLClassList)
 async def get_industry(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
     """List the classes below Industry, down to `max_depth` levels."""
     folio: FOLIO = request.app.state.folio
-    return OWLClassList(classes=unique_classes(folio.get_industries(max_depth=max_depth)))
+    return OWLClassList(
+        classes=unique_classes(folio.get_industries(max_depth=max_depth))
+    )
 
 
 @router.get("/language", tags=["taxonomy"], response_model=OWLClassList)
 async def get_language(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
     """List the classes below Language, down to `max_depth` levels."""
     folio: FOLIO = request.app.state.folio
-    return OWLClassList(classes=unique_classes(folio.get_languages(max_depth=max_depth)))
+    return OWLClassList(
+        classes=unique_classes(folio.get_languages(max_depth=max_depth))
+    )
 
 
 @router.get("/legal_authorities", tags=["taxonomy"], response_model=OWLClassList)
-async def get_legal_authorities(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
+async def get_legal_authorities(
+    request: Request, max_depth: BranchDepth = 1
+) -> OWLClassList:
     """List the classes below Legal Authorities, down to `max_depth` levels."""
     folio: FOLIO = request.app.state.folio
-    return OWLClassList(classes=unique_classes(folio.get_legal_authorities(max_depth=max_depth)))
+    return OWLClassList(
+        classes=unique_classes(folio.get_legal_authorities(max_depth=max_depth))
+    )
 
 
 @router.get("/legal_entity", tags=["taxonomy"], response_model=OWLClassList)
-async def get_legal_entity(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
+async def get_legal_entity(
+    request: Request, max_depth: BranchDepth = 1
+) -> OWLClassList:
     """List the classes below Legal Entity, down to `max_depth` levels."""
     folio: FOLIO = request.app.state.folio
-    return OWLClassList(classes=unique_classes(folio.get_legal_entities(max_depth=max_depth)))
+    return OWLClassList(
+        classes=unique_classes(folio.get_legal_entities(max_depth=max_depth))
+    )
 
 
 @router.get("/location", tags=["taxonomy"], response_model=OWLClassList)
 async def get_location(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
     """List the classes below Location, down to `max_depth` levels."""
     folio: FOLIO = request.app.state.folio
-    return OWLClassList(classes=unique_classes(folio.get_locations(max_depth=max_depth)))
+    return OWLClassList(
+        classes=unique_classes(folio.get_locations(max_depth=max_depth))
+    )
 
 
 @router.get("/matter_narrative", tags=["taxonomy"], response_model=OWLClassList)
-async def get_matter_narrative(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
+async def get_matter_narrative(
+    request: Request, max_depth: BranchDepth = 1
+) -> OWLClassList:
     """List the classes below Matter Narrative, down to `max_depth` levels."""
     folio: FOLIO = request.app.state.folio
-    return OWLClassList(classes=unique_classes(folio.get_matter_narratives(max_depth=max_depth)))
+    return OWLClassList(
+        classes=unique_classes(folio.get_matter_narratives(max_depth=max_depth))
+    )
 
 
 @router.get("/matter_narrative_format", tags=["taxonomy"], response_model=OWLClassList)
@@ -256,7 +314,9 @@ async def get_matter_narrative_format(
 async def get_objectives(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
     """List the classes below Objectives, down to `max_depth` levels."""
     folio: FOLIO = request.app.state.folio
-    return OWLClassList(classes=unique_classes(folio.get_objectives(max_depth=max_depth)))
+    return OWLClassList(
+        classes=unique_classes(folio.get_objectives(max_depth=max_depth))
+    )
 
 
 @router.get("/service", tags=["taxonomy"], response_model=OWLClassList)
@@ -285,10 +345,14 @@ async def get_status(request: Request, max_depth: BranchDepth = 1) -> OWLClassLi
 
 
 @router.get("/system_identifiers", tags=["taxonomy"], response_model=OWLClassList)
-async def get_system_identifiers(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
+async def get_system_identifiers(
+    request: Request, max_depth: BranchDepth = 1
+) -> OWLClassList:
     """List the classes below System Identifiers, down to `max_depth` levels."""
     folio: FOLIO = request.app.state.folio
-    return OWLClassList(classes=unique_classes(folio.get_system_identifiers(max_depth=max_depth)))
+    return OWLClassList(
+        classes=unique_classes(folio.get_system_identifiers(max_depth=max_depth))
+    )
 
 
 @router.get(
@@ -361,9 +425,11 @@ async def list_branches(request: Request) -> JSONResponse:
     openapi_extra=ONTOLOGY_PARAMETER,
 )
 async def get_tree_data(
-    request: Request, node_id: NodeId = "#",
+    request: Request,
+    node_id: NodeId = "#",
     max_depth: Annotated[
-        int, Query(deprecated=True, description="Ignored. The answer is always one level.")
+        int,
+        Query(deprecated=True, description="Ignored. The answer is always one level."),
     ] = 1,
     entry: OntologyEntry = Depends(get_ontology),
 ) -> JSONResponse:
@@ -387,7 +453,8 @@ async def get_tree_data(
     # If requesting root nodes
     if node_id == "#":
         root_classes = [
-            cls for iri_id in entry.root_class_iris
+            cls
+            for iri_id in entry.root_class_iris
             if (cls := resolve_class(entry, iri_id)) is not None
         ]
         root_classes.sort(key=lambda x: (x.label or "").lower())
@@ -410,7 +477,7 @@ async def get_tree_data(
                     },
                 }
             )
-            
+
         # Sort root level nodes alphabetically by label
         result.sort(key=lambda x: x["text"].lower())
 
@@ -442,7 +509,7 @@ async def get_tree_data(
                         },
                     }
                 )
-                
+
         # Sort child nodes alphabetically by label
         children.sort(key=lambda x: x["text"].lower())
 
@@ -463,7 +530,8 @@ async def get_tree_data(
     openapi_extra=ONTOLOGY_PARAMETER,
 )
 async def get_node_data(
-    request: Request, iri: EntityPath,
+    request: Request,
+    iri: EntityPath,
     entry: OntologyEntry = Depends(get_ontology),
 ) -> JSONResponse:
     """
@@ -499,7 +567,7 @@ async def get_node_data(
                         "definition": parent.definition or "No definition available",
                     }
                 )
-        
+
         # Sort parents alphabetically by label
         parents.sort(key=lambda x: x["label"].lower())
 
@@ -516,7 +584,7 @@ async def get_node_data(
                         "definition": child.definition or "No definition available",
                     }
                 )
-        
+
         # Sort children alphabetically by label
         children.sort(key=lambda x: x["label"].lower())
 
@@ -574,12 +642,12 @@ async def get_node_data(
         "deprecated": owl_class.deprecated,
         "translations": translations,
         # Add the new fields
-        "history_note": owl_class.history_note
-        if hasattr(owl_class, "history_note")
-        else None,
-        "editorial_note": owl_class.editorial_note
-        if hasattr(owl_class, "editorial_note")
-        else None,
+        "history_note": (
+            owl_class.history_note if hasattr(owl_class, "history_note") else None
+        ),
+        "editorial_note": (
+            owl_class.editorial_note if hasattr(owl_class, "editorial_note") else None
+        ),
         "in_scheme": owl_class.in_scheme if hasattr(owl_class, "in_scheme") else None,
         "source": owl_class.source if hasattr(owl_class, "source") else None,
         "country": owl_class.country if hasattr(owl_class, "country") else None,
@@ -641,7 +709,8 @@ def _path_from_root(folio: FOLIO, owl_class: OWLClass, root_iris) -> list[OWLCla
     openapi_extra=ONTOLOGY_PARAMETER,
 )
 async def get_path_to_node(
-    request: Request, iri: EntityPath,
+    request: Request,
+    iri: EntityPath,
     entry: OntologyEntry = Depends(get_ontology),
 ) -> JSONResponse:
     """
@@ -693,7 +762,8 @@ async def get_path_to_node(
     openapi_extra=ONTOLOGY_PARAMETER,
 )
 async def search_taxonomy_tree(
-    request: Request, query: TreeSearchText,
+    request: Request,
+    query: TreeSearchText,
     in_definitions: Annotated[
         bool,
         Query(
@@ -782,7 +852,9 @@ async def search_taxonomy_tree(
 
         # Substring matches in label / alternative labels / preferred label,
         # via the precomputed index (same predicate as the former inline scan).
-        for owl_class in get_label_index(folio).classes.matches(query, exclude=seen_iris):
+        for owl_class in get_label_index(folio).classes.matches(
+            query, exclude=seen_iris
+        ):
             seen_iris.add(owl_class.iri)
             search_results.append(owl_class)
 
@@ -800,7 +872,9 @@ async def search_taxonomy_tree(
             "definition": cls.definition or "No definition available",
             "is_match": True,  # Flag to identify this as a direct search match
         }
-        for cls in (search_results if in_definitions else sorted(search_results, key=_sort_key))
+        for cls in (
+            search_results if in_definitions else sorted(search_results, key=_sort_key)
+        )
     ]
 
     # Follow every parent path, processing shared ancestors once. A wide query
@@ -873,7 +947,8 @@ async def search_taxonomy_tree(
     include_in_schema=False,  # Hide from API docs
 )
 async def get_class_details_html(
-    request: Request, iri: EntityPath,
+    request: Request,
+    iri: EntityPath,
     entry: OntologyEntry = Depends(get_ontology),
 ) -> Response:
     """
@@ -921,7 +996,7 @@ async def get_class_details_html(
                         "definition": parent.definition or "No definition available",
                     }
                 )
-        
+
         # Sort parents alphabetically by label
         parents.sort(key=lambda x: x["label"].lower())
 
@@ -938,7 +1013,7 @@ async def get_class_details_html(
                         "definition": child.definition or "No definition available",
                     }
                 )
-        
+
         # Sort children alphabetically by label
         children.sort(key=lambda x: x["label"].lower())
 
@@ -965,12 +1040,12 @@ async def get_class_details_html(
         "deprecated": owl_class.deprecated,
         "translations": translations,
         # Add the new fields
-        "history_note": owl_class.history_note
-        if hasattr(owl_class, "history_note")
-        else None,
-        "editorial_note": owl_class.editorial_note
-        if hasattr(owl_class, "editorial_note")
-        else None,
+        "history_note": (
+            owl_class.history_note if hasattr(owl_class, "history_note") else None
+        ),
+        "editorial_note": (
+            owl_class.editorial_note if hasattr(owl_class, "editorial_note") else None
+        ),
         "in_scheme": owl_class.in_scheme if hasattr(owl_class, "in_scheme") else None,
         "source": owl_class.source if hasattr(owl_class, "source") else None,
         "country": owl_class.country if hasattr(owl_class, "country") else None,
@@ -999,10 +1074,14 @@ async def get_class_details_html(
     for p in folio.object_properties:
         if owl_class.iri in p.domain:
             # INTERIM: strip_folio_prefix can be removed once FOLIO PR #5 is merged
-            domain_properties.append({"iri": p.iri, "label": strip_folio_prefix(p.label or p.iri)})
+            domain_properties.append(
+                {"iri": p.iri, "label": strip_folio_prefix(p.label or p.iri)}
+            )
         if owl_class.iri in p.range:
             # INTERIM: strip_folio_prefix can be removed once FOLIO PR #5 is merged
-            range_properties.append({"iri": p.iri, "label": strip_folio_prefix(p.label or p.iri)})
+            range_properties.append(
+                {"iri": p.iri, "label": strip_folio_prefix(p.label or p.iri)}
+            )
     domain_properties.sort(key=lambda x: x["label"].lower())
     range_properties.sort(key=lambda x: x["label"].lower())
 
@@ -1068,8 +1147,7 @@ async def browse_top_level_classes(request: Request) -> Response:
 
     # Look up root classes from curated list
     root_classes = [
-        folio[iri_id] for iri_id in ROOT_CLASS_IRI_IDS
-        if folio[iri_id] is not None
+        folio[iri_id] for iri_id in ROOT_CLASS_IRI_IDS if folio[iri_id] is not None
     ]
 
     # Sort root classes alphabetically by label
