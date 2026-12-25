@@ -4,6 +4,7 @@ Root API routes for IRI resolution.
 
 # imports
 import json
+from xml.sax.saxutils import escape, quoteattr
 
 # packages
 from fastapi import APIRouter, Request, status
@@ -363,20 +364,20 @@ async def get_class_xml(request: Request, iri: str) -> Response:
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<Ontology xmlns="http://www.w3.org/2002/07/owl#"',
         '         xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#">',
-        f'  <ObjectProperty IRI="{prop.iri}">',
+        f'  <ObjectProperty IRI={quoteattr(prop.iri)}>',
     ]
     if prop.label:
-        xml_parts.append(f'    <rdfs:label>{prop.label}</rdfs:label>')
+        xml_parts.append(f'    <rdfs:label>{escape(prop.label)}</rdfs:label>')
     if prop.definition:
-        xml_parts.append(f'    <rdfs:comment>{prop.definition}</rdfs:comment>')
+        xml_parts.append(f'    <rdfs:comment>{escape(prop.definition)}</rdfs:comment>')
     for p_iri in prop.sub_property_of:
-        xml_parts.append(f'    <SubObjectPropertyOf IRI="{p_iri}"/>')
+        xml_parts.append(f'    <SubObjectPropertyOf IRI={quoteattr(p_iri)}/>')
     for d_iri in prop.domain:
-        xml_parts.append(f'    <ObjectPropertyDomain IRI="{d_iri}"/>')
+        xml_parts.append(f'    <ObjectPropertyDomain IRI={quoteattr(d_iri)}/>')
     for r_iri in prop.range:
-        xml_parts.append(f'    <ObjectPropertyRange IRI="{r_iri}"/>')
+        xml_parts.append(f'    <ObjectPropertyRange IRI={quoteattr(r_iri)}/>')
     if prop.inverse_of:
-        xml_parts.append(f'    <InverseObjectProperties IRI="{prop.inverse_of}"/>')
+        xml_parts.append(f'    <InverseObjectProperties IRI={quoteattr(prop.inverse_of)}/>')
     xml_parts.append('  </ObjectProperty>')
     xml_parts.append('</Ontology>')
     return Response(content="\n".join(xml_parts), media_type="application/xml")
