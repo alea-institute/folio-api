@@ -12,6 +12,7 @@ from folio import FOLIO, OWLClass
 from pydantic import BaseModel, Field
 
 # project
+from folio_api.folio_compat import unique_classes
 from folio_api.label_index import get_label_index
 from folio_api.models import OWLClassList, OWLSearchResults, OWLObjectPropertyList
 
@@ -366,7 +367,7 @@ async def search_llm_area_of_law(
     folio: FOLIO = request.app.state.folio
     return OWLSearchResults(
         results=await folio.search_by_llm(
-            query=query, search_set=folio.get_areas_of_law(max_depth=max_depth)
+            query=query, search_set=unique_classes(folio.get_areas_of_law(max_depth=max_depth))
         )
     )
 
@@ -393,7 +394,7 @@ async def search_asset_types(
     folio: FOLIO = request.app.state.folio
     return OWLSearchResults(
         results=await folio.search_by_llm(
-            query=query, search_set=folio.get_asset_types(max_depth=max_depth)
+            query=query, search_set=unique_classes(folio.get_asset_types(max_depth=max_depth))
         )
     )
 
@@ -424,7 +425,7 @@ async def search_communication_modalities(
     return OWLSearchResults(
         results=await folio.search_by_llm(
             query=query,
-            search_set=folio.get_communication_modalities(max_depth=max_depth),
+            search_set=unique_classes(folio.get_communication_modalities(max_depth=max_depth)),
         )
     )
 
@@ -452,7 +453,7 @@ async def search_currencies(
     folio: FOLIO = request.app.state.folio
     return OWLSearchResults(
         results=await folio.search_by_llm(
-            query=query, search_set=folio.get_currencies(max_depth=max_depth)
+            query=query, search_set=unique_classes(folio.get_currencies(max_depth=max_depth))
         )
     )
 
@@ -480,7 +481,7 @@ async def search_data_formats(
     folio: FOLIO = request.app.state.folio
     return OWLSearchResults(
         results=await folio.search_by_llm(
-            query=query, search_set=folio.get_data_formats(max_depth=max_depth)
+            query=query, search_set=unique_classes(folio.get_data_formats(max_depth=max_depth))
         )
     )
 
@@ -508,7 +509,7 @@ async def search_document_artifacts(
     folio: FOLIO = request.app.state.folio
     return OWLSearchResults(
         results=await folio.search_by_llm(
-            query=query, search_set=folio.get_document_artifacts(max_depth=max_depth)
+            query=query, search_set=unique_classes(folio.get_document_artifacts(max_depth=max_depth))
         )
     )
 
@@ -536,7 +537,7 @@ async def search_engagement_terms(
     folio: FOLIO = request.app.state.folio
     return OWLSearchResults(
         results=await folio.search_by_llm(
-            query=query, search_set=folio.get_engagement_terms(max_depth=max_depth)
+            query=query, search_set=unique_classes(folio.get_engagement_terms(max_depth=max_depth))
         )
     )
 
@@ -564,7 +565,7 @@ async def search_events(
     folio: FOLIO = request.app.state.folio
     return OWLSearchResults(
         results=await folio.search_by_llm(
-            query=query, search_set=folio.get_events(max_depth=max_depth)
+            query=query, search_set=unique_classes(folio.get_events(max_depth=max_depth))
         )
     )
 
@@ -594,7 +595,7 @@ async def search_governmental_bodies(
     folio: FOLIO = request.app.state.folio
     return OWLSearchResults(
         results=await folio.search_by_llm(
-            query=query, search_set=folio.get_governmental_bodies(max_depth=max_depth)
+            query=query, search_set=unique_classes(folio.get_governmental_bodies(max_depth=max_depth))
         )
     )
 
@@ -622,7 +623,7 @@ async def search_industries(
     folio: FOLIO = request.app.state.folio
     return OWLSearchResults(
         results=await folio.search_by_llm(
-            query=query, search_set=folio.get_industries(max_depth=max_depth)
+            query=query, search_set=unique_classes(folio.get_industries(max_depth=max_depth))
         )
     )
 
@@ -650,7 +651,7 @@ async def search_legal_authorities(
     folio: FOLIO = request.app.state.folio
     return OWLSearchResults(
         results=await folio.search_by_llm(
-            query=query, search_set=folio.get_legal_authorities(max_depth=max_depth)
+            query=query, search_set=unique_classes(folio.get_legal_authorities(max_depth=max_depth))
         )
     )
 
@@ -670,7 +671,7 @@ async def search_locations(
     folio: FOLIO = request.app.state.folio
     return OWLSearchResults(
         results=await folio.search_by_llm(
-            query=query, search_set=folio.get_locations(max_depth=max_depth)
+            query=query, search_set=unique_classes(folio.get_locations(max_depth=max_depth))
         )
     )
 
@@ -690,7 +691,7 @@ async def search_matter_narratives(
     folio: FOLIO = request.app.state.folio
     return OWLSearchResults(
         results=await folio.search_by_llm(
-            query=query, search_set=folio.get_matter_narratives(max_depth=max_depth)
+            query=query, search_set=unique_classes(folio.get_matter_narratives(max_depth=max_depth))
         )
     )
 
@@ -713,7 +714,7 @@ async def search_matter_narrative_formats(
     return OWLSearchResults(
         results=await folio.search_by_llm(
             query=query,
-            search_set=folio.get_matter_narrative_formats(max_depth=max_depth),
+            search_set=unique_classes(folio.get_matter_narrative_formats(max_depth=max_depth)),
         )
     )
 
@@ -733,7 +734,7 @@ async def search_objectives(
     folio: FOLIO = request.app.state.folio
     return OWLSearchResults(
         results=await folio.search_by_llm(
-            query=query, search_set=folio.get_objectives(max_depth=max_depth)
+            query=query, search_set=unique_classes(folio.get_objectives(max_depth=max_depth))
         )
     )
 
@@ -760,7 +761,7 @@ async def search_player_actors(
     folio: FOLIO = request.app.state.folio
     return OWLSearchResults(
         results=await folio.search_by_llm(
-            query=query, search_set=folio.get_player_actors(max_depth=max_depth)
+            query=query, search_set=unique_classes(folio.get_player_actors(max_depth=max_depth))
         )
     )
 
@@ -783,7 +784,7 @@ async def search_standards_compatibilities(
     return OWLSearchResults(
         results=await folio.search_by_llm(
             query=query,
-            search_set=folio.get_standards_compatibilities(max_depth=max_depth),
+            search_set=unique_classes(folio.get_standards_compatibilities(max_depth=max_depth)),
         )
     )
 
@@ -803,7 +804,7 @@ async def search_statuses(
     folio: FOLIO = request.app.state.folio
     return OWLSearchResults(
         results=await folio.search_by_llm(
-            query=query, search_set=folio.get_statuses(max_depth=max_depth)
+            query=query, search_set=unique_classes(folio.get_statuses(max_depth=max_depth))
         )
     )
 
@@ -823,7 +824,7 @@ async def search_system_identifiers(
     folio: FOLIO = request.app.state.folio
     return OWLSearchResults(
         results=await folio.search_by_llm(
-            query=query, search_set=folio.get_system_identifiers(max_depth=max_depth)
+            query=query, search_set=unique_classes(folio.get_system_identifiers(max_depth=max_depth))
         )
     )
 
