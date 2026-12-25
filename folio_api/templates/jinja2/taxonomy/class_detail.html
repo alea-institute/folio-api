@@ -196,7 +196,7 @@
                             {% if folio_graph[sub_class] %}
                             <li class="flex items-center">
                                 <span class="text-blue-500 mr-2">•</span>
-                                <a class="text-blue-700 hover:text-blue-900 hover:underline transition-colors duration-150" href="{{ sub_class }}/html">
+                                <a class="text-blue-700 hover:text-blue-900 hover:underline transition-colors duration-150" href="{{ sub_class|entity_href }}">
                                     {{ folio_graph[sub_class].label }}
                                 </a>
                             </li>
@@ -237,7 +237,7 @@
                             <li class="flex items-center">
                                 <span class="text-amber-500 mr-2">•</span>
                                 {% if folio_graph[see] %}
-                                    <a href="{{ see }}/html" class="text-amber-700 hover:text-amber-900 hover:underline transition-colors duration-150">
+                                    <a href="{{ see|entity_href }}" class="text-amber-700 hover:text-amber-900 hover:underline transition-colors duration-150">
                                         {{ folio_graph[see].label }}
                                     </a>
                                 {% else %}
@@ -284,7 +284,7 @@
                             {% if folio_graph[parent_class] %}
                             <li class="flex items-center">
                                 <span class="text-green-500 mr-2">•</span>
-                                <a class="text-green-700 hover:text-green-900 hover:underline transition-colors duration-150" href="{{ parent_class }}/html">
+                                <a class="text-green-700 hover:text-green-900 hover:underline transition-colors duration-150" href="{{ parent_class|entity_href }}">
                                     {{ folio_graph[parent_class].label }}
                                 </a>
                             </li>
@@ -331,7 +331,7 @@
                         {% for prop in domain_properties %}
                         <li class="flex items-center">
                             <span class="text-teal-500 mr-2">•</span>
-                            <a class="text-teal-700 hover:text-teal-900 hover:underline transition-colors duration-150" href="{{ prop.iri }}/html">
+                            <a class="text-teal-700 hover:text-teal-900 hover:underline transition-colors duration-150" href="{{ prop.iri|entity_href('property') }}">
                                 {{ prop.label|strip_folio_prefix }}
                             </a>
                         </li>
@@ -359,7 +359,7 @@
                         {% for prop in range_properties %}
                         <li class="flex items-center">
                             <span class="text-orange-500 mr-2">•</span>
-                            <a class="text-orange-700 hover:text-orange-900 hover:underline transition-colors duration-150" href="{{ prop.iri }}/html">
+                            <a class="text-orange-700 hover:text-orange-900 hover:underline transition-colors duration-150" href="{{ prop.iri|entity_href('property') }}">
                                 {{ prop.label|strip_folio_prefix }}
                             </a>
                         </li>
@@ -804,7 +804,7 @@
             // For internal FOLIO nodes, navigate to the HTML view
             if (nodeId && (nodeId.startsWith('http') || nodeId.includes(':'))) {
                 // Navigate to the HTML view of the class
-                window.location.href = nodeId + '/html';
+                window.location.href = entityHref(nodeId, node.data('entity_type'));
             } else {
                 console.log('Node has no valid IRI:', nodeId);
             }

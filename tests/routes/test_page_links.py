@@ -1,0 +1,87 @@
+"""Links between entity pages stay on this server and reach a page."""
+
+from html.parser import HTMLParser
+from urllib.parse import parse_qs, urlsplit
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from folio_api.ontologies import FOLIO_IRI_BASE, entity_href
+from folio_api.routes import explore, properties, root, taxonomy
+
+ACTOR_PLAYER = "R8CdMpOM0RmyrgCCvbpiLS0"
+LOCATED_IN = "http://www.w3.org/2000/01/rdf-schema#locatedIn"
+
+PAGES = [
+    f"/{ACTOR_PLAYER}/html",
+    f"/taxonomy/class-details/{ACTOR_PLAYER}",
+    "/taxonomy/browse",
+    "/properties/browse",
+]
+
+
+class Links(HTMLParser):
+    def __init__(self, html):
+        super().__init__()
+        self.hrefs = []
+        self.feed(html)
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "a" and (href := dict(attrs).get("href")):
+            self.hrefs.append(href)
+
+
+@pytest.fixture(scope="module")
+def pages(_booted_app):
+    """The real pages without the app-wide rate limiter."""
+    app = FastAPI()
+    app.state = _booted_app.state
+    for router in (taxonomy.router, properties.router, explore.router, root.router):
+        app.include_router(router)
+    return TestClient(app)
+
+
+def entity_links(pages, path):
+    response = pages.get(path)
+    assert response.status_code == 200
+    return [
+        href
+        for href in dict.fromkeys(Links(response.text).hrefs)
+        if urlsplit(href).path.endswith("/html") or "node=" in href
+    ]
+
+
+@pytest.mark.parametrize("path", PAGES)
+def test_entity_links_reach_a_page_on_this_server(pages, path):
+    links = entity_links(pages, path)
+    assert links
+    assert [href for href in links if not href.startswith("/")] == []
+    # Every link has the same few shapes, so a sample covers a long page.
+    for href in links[:25]:
+        assert pages.get(href).status_code == 200, href
+
+
+def test_property_page_links_reach_its_classes(pages, folio):
+    prop = next(p for p in folio.object_properties if p.domain and p.range)
+    links = entity_links(pages, f"/{prop.iri.removeprefix(FOLIO_IRI_BASE)}/html")
+    for iri in (prop.domain[0], prop.range[0]):
+        assert entity_href(iri) in links
+
+
+def test_property_browse_keeps_the_whole_borrowed_iri(pages):
+    nodes = [
+        parse_qs(urlsplit(href).query).get("node")
+        for href in entity_links(pages, "/properties/browse")
+    ]
+    assert [LOCATED_IN] in nodes
+
+
+def test_borrowed_entities_open_in_the_explorer(pages):
+    href = entity_href(LOCATED_IN, "property")
+    assert parse_qs(urlsplit(href).query) == {"node": [LOCATED_IN], "type": ["property"]}
+    assert pages.get(href).status_code == 200
+
+
+def test_folio_entities_open_their_own_page():
+    assert entity_href(FOLIO_IRI_BASE + ACTOR_PLAYER) == f"/{ACTOR_PLAYER}/html"
