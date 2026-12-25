@@ -137,3 +137,21 @@ class TreeFeedbackBrowserTests(ExplorerBrowserCase):
         await expect(self.node("c-alpha").locator(".preflabel-annotation")).to_have_text(
             "(Alpha (common law))"
         )
+
+    async def test_the_tab_names_the_open_entity(self):
+        await self.open()
+        await expect(self.page).to_have_title("FOLIO Ontology Explorer")
+        await self.expand("c-root")
+        for name, title in (
+            ("c-alpha", "Alpha Concept - FOLIO Ontology Explorer"),
+            ("p-root", "Relation Topics - FOLIO Ontology Explorer"),
+        ):
+            await self.choose(name)
+            await expect(self.page).to_have_title(title)
+        await self.page.go_back()
+        await expect(self.page).to_have_title("Alpha Concept - FOLIO Ontology Explorer")
+        await self.page.reload()
+        await expect(self.page).to_have_title("Alpha Concept - FOLIO Ontology Explorer")
+        await self.settled()
+        await self.page.go_back()
+        await expect(self.page).to_have_title("FOLIO Ontology Explorer")

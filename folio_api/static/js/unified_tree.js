@@ -244,12 +244,22 @@ function notifySelection() {
     }));
 }
 
+// Browser history, bookmarks, and shared tabs all show this name.
+const PAGE_TITLE = document.title;
+
+function nameTab() {
+    const heading = document.querySelector('#class-details h3');
+    const label = captureSelection() && heading?.textContent.trim();
+    document.title = label ? `${label} - ${PAGE_TITLE}` : PAGE_TITLE;
+}
+
 function clearSelection() {
     selectionGeneration++;
     detailsPending = false;
     detailOnlySelection = null;
     markSelected($());
     document.getElementById('class-details').innerHTML = '<div class="p-4 text-gray-500"><h3>Select an item</h3><p>Choose a class or property from the tree to view its details</p></div>';
+    nameTab();
 }
 
 function resumeSelection(generation) {
@@ -809,7 +819,10 @@ async function loadDetails(iri, sectionType, generation = searchGeneration) {
             return false;
         }
     } finally {
-        if (current()) detailsPending = false;
+        if (current()) {
+            detailsPending = false;
+            nameTab();
+        }
     }
 }
 
