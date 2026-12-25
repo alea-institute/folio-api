@@ -11,8 +11,9 @@ on PyPI.
 import logging
 import time
 from functools import lru_cache
+from typing import Iterable
 
-from folio import FOLIO
+from folio import FOLIO, OWLClass
 
 LOGGER = logging.getLogger("folio_api")
 
@@ -37,6 +38,15 @@ def bound_folio_search_cache(maxsize: int = SEARCH_CACHE_SIZE) -> bool:
         return False
     FOLIO._basic_search = staticmethod(lru_cache(maxsize=maxsize)(wrapper.__wrapped__))
     return True
+
+
+def unique_classes(classes: Iterable[OWLClass]) -> list[OWLClass]:
+    """Drop repeated classes, keeping the first occurrence and the order.
+
+    FOLIO's branch getters (``get_areas_of_law`` and friends) walk the tree by
+    parent, so past the first level they return a class once per parent path.
+    """
+    return list({owl_class.iri: owl_class for owl_class in classes}.values())
 
 
 def warm_search_indices(folio: FOLIO, logger: logging.Logger | None = None) -> float:
