@@ -19,16 +19,6 @@ class FOLIOGraphInfo(BaseModel):
     This model contains metadata about the FOLIO ontology graph that is currently
     loaded in the API, including its size, source, and descriptive information.
 
-    Attributes:
-        num_classes: Total number of ontology classes in the graph
-        title: Title of the FOLIO ontology
-        description: Description of the FOLIO ontology
-        source_type: Source type of the ontology (http or github)
-        http_url: HTTP URL of the ontology source (when source_type is 'http')
-        github_repo_owner: GitHub repository owner (when source_type is 'github')
-        github_repo_name: GitHub repository name (when source_type is 'github')
-        github_repo_branch: GitHub repository branch (when source_type is 'github')
-
     Example:
         ```json
         {
@@ -100,10 +90,6 @@ class HealthResponse(BaseModel):
 
     This model contains information about the API's health status and
     metadata about the loaded FOLIO ontology graph.
-
-    Attributes:
-        status: Health status of the API ("healthy" when operational)
-        folio_graph: Information about the loaded FOLIO ontology graph, or null when none is loaded
 
     Example:
         ```json

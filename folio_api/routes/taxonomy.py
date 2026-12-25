@@ -126,32 +126,14 @@ async def get_actor_player(request: Request, max_depth: BranchDepth = 1) -> OWLC
     description="Retrieve all Area of Law classes from the FOLIO ontology with optional traversal depth",
 )
 async def get_area_of_law(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
-    """
-    Get all classes of type Area of Law.
-
-    Args:
-        request (Request): FastAPI request object
-        max_depth (int): Maximum depth to traverse the graph
-
-    Returns:
-        OWLClassList: Pydantic model with list of OWLClass objects
-    """
+    """List the classes below Area of Law, down to `max_depth` levels."""
     folio: FOLIO = request.app.state.folio
     return OWLClassList(classes=unique_classes(folio.get_areas_of_law(max_depth=max_depth)))
 
 
 @router.get("/asset_type", tags=["taxonomy"], response_model=OWLClassList)
 async def get_asset_type(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
-    """
-    Get all classes of type Asset Type.
-
-    Args:
-        request (Request): FastAPI request object
-        max_depth (int): Maximum depth to traverse the graph
-
-    Returns:
-        OWLClassList: Pydantic model with list of OWLClass objects
-    """
+    """List the classes below Asset Type, down to `max_depth` levels."""
     folio: FOLIO = request.app.state.folio
     return OWLClassList(classes=unique_classes(folio.get_asset_types(max_depth=max_depth)))
 
@@ -160,16 +142,7 @@ async def get_asset_type(request: Request, max_depth: BranchDepth = 1) -> OWLCla
 async def get_communication_modality(
     request: Request, max_depth: BranchDepth = 1
 ) -> OWLClassList:
-    """
-    Get all classes of type Communication Modality.
-
-    Args:
-        request (Request): FastAPI request object
-        max_depth (int): Maximum depth to traverse the graph
-
-    Returns:
-        OWLClassList: Pydantic model with list of OWLClass objects
-    """
+    """List the classes below Communication Modality, down to `max_depth` levels."""
     folio: FOLIO = request.app.state.folio
     return OWLClassList(
         classes=unique_classes(folio.get_communication_modalities(max_depth=max_depth))
@@ -178,208 +151,91 @@ async def get_communication_modality(
 
 @router.get("/currency", tags=["taxonomy"], response_model=OWLClassList)
 async def get_currency(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
-    """
-    Get all classes of type Currency.
-
-    Args:
-        request (Request): FastAPI request object
-        max_depth (int): Maximum depth to traverse the graph
-
-    Returns:
-        OWLClassList: Pydantic model with list of OWLClass objects
-    """
+    """List the classes below Currency, down to `max_depth` levels."""
     folio: FOLIO = request.app.state.folio
     return OWLClassList(classes=unique_classes(folio.get_currencies(max_depth=max_depth)))
 
 
 @router.get("/data_format", tags=["taxonomy"], response_model=OWLClassList)
 async def get_data_format(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
-    """
-    Get all classes of type Data Format.
-
-    Args:
-        request (Request): FastAPI request object
-        max_depth (int): Maximum depth to traverse the graph
-
-    Returns:
-        OWLClassList: Pydantic model with list of OWLClass objects
-    """
+    """List the classes below Data Format, down to `max_depth` levels."""
     folio: FOLIO = request.app.state.folio
     return OWLClassList(classes=unique_classes(folio.get_data_formats(max_depth=max_depth)))
 
 
 @router.get("/document_artifact", tags=["taxonomy"], response_model=OWLClassList)
 async def get_document_artifact(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
-    """
-    Get all classes of type Document Artifact.
-
-    Args:
-        request (Request): FastAPI request object
-        max_depth (int): Maximum depth to traverse the graph
-
-    Returns:
-        OWLClassList: Pydantic model with list of OWLClass objects
-    """
+    """List the classes below Document / Artifact, down to `max_depth` levels."""
     folio: FOLIO = request.app.state.folio
     return OWLClassList(classes=unique_classes(folio.get_document_artifacts(max_depth=max_depth)))
 
 
 @router.get("/engagement_terms", tags=["taxonomy"], response_model=OWLClassList)
 async def get_engagement_terms(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
-    """
-    Get all classes of type Engagement Terms.
-
-    Args:
-        request (Request): FastAPI request object
-        max_depth (int): Maximum depth to traverse the graph
-
-    Returns:
-        OWLClassList: Pydantic model with list of OWLClass objects
-    """
+    """List the classes below Engagement Terms, down to `max_depth` levels."""
     folio: FOLIO = request.app.state.folio
     return OWLClassList(classes=unique_classes(folio.get_engagement_terms(max_depth=max_depth)))
 
 
 @router.get("/event", tags=["taxonomy"], response_model=OWLClassList)
 async def get_event(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
-    """
-    Get all classes of type Event.
-
-    Args:
-        request (Request): FastAPI request object
-        max_depth (int): Maximum depth to traverse the graph
-
-    Returns:
-        OWLClassList: Pydantic model with list of OWLClass objects
-    """
+    """List the classes below Event, down to `max_depth` levels."""
     folio: FOLIO = request.app.state.folio
     return OWLClassList(classes=unique_classes(folio.get_events(max_depth=max_depth)))
 
 
 @router.get("/forums_venues", tags=["taxonomy"], response_model=OWLClassList)
 async def get_forums_venues(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
-    """
-    Get all classes of type Forums Venues.
-
-    Args:
-        request (Request): FastAPI request object
-        max_depth (int): Maximum depth to traverse the graph
-
-    Returns:
-        OWLClassList: Pydantic model with list of OWLClass objects
-    """
+    """List the classes below Forums and Venues, down to `max_depth` levels."""
     folio: FOLIO = request.app.state.folio
     return OWLClassList(classes=unique_classes(folio.get_forum_venues(max_depth=max_depth)))
 
 
 @router.get("/governmental_body", tags=["taxonomy"], response_model=OWLClassList)
 async def get_governmental_body(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
-    """
-    Get all classes of type Governmental Body.
-
-    Args:
-        request (Request): FastAPI request object
-        max_depth (int): Maximum depth to traverse the graph
-
-    Returns:
-        OWLClassList: Pydantic model with list of OWLClass objects
-    """
+    """List the classes below Governmental Body, down to `max_depth` levels."""
     folio: FOLIO = request.app.state.folio
     return OWLClassList(classes=unique_classes(folio.get_governmental_bodies(max_depth=max_depth)))
 
 
 @router.get("/industry", tags=["taxonomy"], response_model=OWLClassList)
 async def get_industry(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
-    """
-    Get all classes of type Industry.
-
-    Args:
-        request (Request): FastAPI request object
-        max_depth (int): Maximum depth to traverse the graph
-
-    Returns:
-        OWLClassList: Pydantic model with list of OWLClass objects
-    """
+    """List the classes below Industry, down to `max_depth` levels."""
     folio: FOLIO = request.app.state.folio
     return OWLClassList(classes=unique_classes(folio.get_industries(max_depth=max_depth)))
 
 
 @router.get("/language", tags=["taxonomy"], response_model=OWLClassList)
 async def get_language(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
-    """
-    Get all classes of type Language.
-
-    Args:
-        request (Request): FastAPI request object
-        max_depth (int): Maximum depth to traverse the graph
-
-    Returns:
-        OWLClassList: Pydantic model with list of OWLClass objects
-    """
+    """List the classes below Language, down to `max_depth` levels."""
     folio: FOLIO = request.app.state.folio
     return OWLClassList(classes=unique_classes(folio.get_languages(max_depth=max_depth)))
 
 
 @router.get("/legal_authorities", tags=["taxonomy"], response_model=OWLClassList)
 async def get_legal_authorities(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
-    """
-    Get all classes of type Legal Authorities.
-
-    Args:
-        request (Request): FastAPI request object
-        max_depth (int): Maximum depth to traverse the graph
-
-    Returns:
-        OWLClassList: Pydantic model with list of OWLClass objects
-    """
+    """List the classes below Legal Authorities, down to `max_depth` levels."""
     folio: FOLIO = request.app.state.folio
     return OWLClassList(classes=unique_classes(folio.get_legal_authorities(max_depth=max_depth)))
 
 
 @router.get("/legal_entity", tags=["taxonomy"], response_model=OWLClassList)
 async def get_legal_entity(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
-    """
-    Get all classes of type Legal Entity.
-
-    Args:
-        request (Request): FastAPI request object
-        max_depth (int): Maximum depth to traverse the graph
-
-    Returns:
-        OWLClassList: Pydantic model with list of OWLClass objects
-    """
+    """List the classes below Legal Entity, down to `max_depth` levels."""
     folio: FOLIO = request.app.state.folio
     return OWLClassList(classes=unique_classes(folio.get_legal_entities(max_depth=max_depth)))
 
 
 @router.get("/location", tags=["taxonomy"], response_model=OWLClassList)
 async def get_location(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
-    """
-    Get all classes of type Location.
-
-    Args:
-        request (Request): FastAPI request object
-        max_depth (int): Maximum depth to traverse the graph
-
-    Returns:
-        OWLClassList: Pydantic model with list of OWLClass objects
-    """
+    """List the classes below Location, down to `max_depth` levels."""
     folio: FOLIO = request.app.state.folio
     return OWLClassList(classes=unique_classes(folio.get_locations(max_depth=max_depth)))
 
 
 @router.get("/matter_narrative", tags=["taxonomy"], response_model=OWLClassList)
 async def get_matter_narrative(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
-    """
-    Get all classes of type Matter Narrative.
-
-    Args:
-        request (Request): FastAPI request object
-        max_depth (int): Maximum depth to traverse the graph
-
-    Returns:
-        OWLClassList: Pydantic model with list of OWLClass objects
-    """
+    """List the classes below Matter Narrative, down to `max_depth` levels."""
     folio: FOLIO = request.app.state.folio
     return OWLClassList(classes=unique_classes(folio.get_matter_narratives(max_depth=max_depth)))
 
@@ -388,16 +244,7 @@ async def get_matter_narrative(request: Request, max_depth: BranchDepth = 1) -> 
 async def get_matter_narrative_format(
     request: Request, max_depth: BranchDepth = 1
 ) -> OWLClassList:
-    """
-    Get all classes of type Matter Narrative Format.
-
-    Args:
-        request (Request): FastAPI request object
-        max_depth (int): Maximum depth to traverse the graph
-
-    Returns:
-        OWLClassList: Pydantic model with list of OWLClass objects
-    """
+    """List the classes below Matter Narrative Format, down to `max_depth` levels."""
     folio: FOLIO = request.app.state.folio
     return OWLClassList(
         classes=unique_classes(folio.get_matter_narrative_formats(max_depth=max_depth))
@@ -406,32 +253,14 @@ async def get_matter_narrative_format(
 
 @router.get("/objectives", tags=["taxonomy"], response_model=OWLClassList)
 async def get_objectives(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
-    """
-    Get all classes of type Objectives.
-
-    Args:
-        request (Request): FastAPI request object
-        max_depth (int): Maximum depth to traverse the graph
-
-    Returns:
-        OWLClassList: Pydantic model with list of OWLClass objects
-    """
+    """List the classes below Objectives, down to `max_depth` levels."""
     folio: FOLIO = request.app.state.folio
     return OWLClassList(classes=unique_classes(folio.get_objectives(max_depth=max_depth)))
 
 
 @router.get("/service", tags=["taxonomy"], response_model=OWLClassList)
 async def get_service(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
-    """
-    Get all classes of type Service.
-
-    Args:
-        request (Request): FastAPI request object
-        max_depth (int): Maximum depth to traverse the graph
-
-    Returns:
-        OWLClassList: Pydantic model with list of OWLClass objects
-    """
+    """List the classes below Service, down to `max_depth` levels."""
     folio: FOLIO = request.app.state.folio
     return OWLClassList(classes=unique_classes(folio.get_services(max_depth=max_depth)))
 
@@ -440,16 +269,7 @@ async def get_service(request: Request, max_depth: BranchDepth = 1) -> OWLClassL
 async def get_standards_compatibility(
     request: Request, max_depth: BranchDepth = 1
 ) -> OWLClassList:
-    """
-    Get all classes of type Standards Compatibility.
-
-    Args:
-        request (Request): FastAPI request object
-        max_depth (int): Maximum depth to traverse the graph
-
-    Returns:
-        OWLClassList: Pydantic model with list of OWLClass objects
-    """
+    """List the classes below Standards Compatibility, down to `max_depth` levels."""
     folio: FOLIO = request.app.state.folio
     return OWLClassList(
         classes=unique_classes(folio.get_standards_compatibilities(max_depth=max_depth))
@@ -458,32 +278,14 @@ async def get_standards_compatibility(
 
 @router.get("/status", tags=["taxonomy"], response_model=OWLClassList)
 async def get_status(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
-    """
-    Get all classes of type Status.
-
-    Args:
-        request (Request): FastAPI request object
-        max_depth (int): Maximum depth to traverse the graph
-
-    Returns:
-        OWLClassList: Pydantic model with list of OWLClass objects
-    """
+    """List the classes below Status, down to `max_depth` levels."""
     folio: FOLIO = request.app.state.folio
     return OWLClassList(classes=unique_classes(folio.get_statuses(max_depth=max_depth)))
 
 
 @router.get("/system_identifiers", tags=["taxonomy"], response_model=OWLClassList)
 async def get_system_identifiers(request: Request, max_depth: BranchDepth = 1) -> OWLClassList:
-    """
-    Get all classes of type System Identifiers.
-
-    Args:
-        request (Request): FastAPI request object
-        max_depth (int): Maximum depth to traverse the graph
-
-    Returns:
-        OWLClassList: Pydantic model with list of OWLClass objects
-    """
+    """List the classes below System Identifiers, down to `max_depth` levels."""
     folio: FOLIO = request.app.state.folio
     return OWLClassList(classes=unique_classes(folio.get_system_identifiers(max_depth=max_depth)))
 

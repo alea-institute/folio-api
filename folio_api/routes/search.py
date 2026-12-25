@@ -425,17 +425,7 @@ async def search_llm_area_of_law(
 async def search_asset_types(
     request: Request, query: SearchText, max_depth: BranchDepth = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
-    """
-    Get class information using the FOLIO asset types.
-
-    Args:
-        request (Request): FastAPI request object
-        query (str): Query string
-        max_depth (int): Maximum depth
-
-    Returns:
-        OWLClassList: Pydantic model with list of classes
-    """
+    """Find the classes below Asset Type that fit the text, with a score for each, using an LLM."""
     # check query length
     if not query_length_check(query):
         return OWLSearchResults(results=[])
@@ -455,17 +445,7 @@ async def search_asset_types(
 async def search_communication_modalities(
     request: Request, query: SearchText, max_depth: BranchDepth = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
-    """
-    Get class information using the FOLIO communication modalities.
-
-    Args:
-        request (Request): FastAPI request object
-        query (str): Query string
-        max_depth (int): Maximum depth
-
-    Returns:
-        OWLClassList: Pydantic model with list of classes
-    """
+    """Find the classes below Communication Modality that fit the text, with a score for each, using an LLM."""
     # check query length
     if not query_length_check(query):
         return OWLSearchResults(results=[])
@@ -484,17 +464,7 @@ async def search_communication_modalities(
 async def search_currencies(
     request: Request, query: SearchText, max_depth: BranchDepth = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
-    """
-    Get class information using the FOLIO currencies.
-
-    Args:
-        request (Request): FastAPI request object
-        query (str): Query string
-        max_depth (int): Maximum depth
-
-    Returns:
-        OWLClassList: Pydantic model with list of classes
-    """
+    """Find the classes below Currency that fit the text, with a score for each, using an LLM."""
     # check query length
     if not query_length_check(query):
         return OWLSearchResults(results=[])
@@ -512,17 +482,7 @@ async def search_currencies(
 async def search_data_formats(
     request: Request, query: SearchText, max_depth: BranchDepth = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
-    """
-    Get class information using the FOLIO data formats.
-
-    Args:
-        request (Request): FastAPI request object
-        query (str): Query string
-        max_depth (int): Maximum depth
-
-    Returns:
-        OWLClassList: Pydantic model with list of classes
-    """
+    """Find the classes below Data Format that fit the text, with a score for each, using an LLM."""
     # check query length
     if not query_length_check(query):
         return OWLSearchResults(results=[])
@@ -540,17 +500,7 @@ async def search_data_formats(
 async def search_document_artifacts(
     request: Request, query: SearchText, max_depth: BranchDepth = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
-    """
-    Get class information using the FOLIO document artifacts.
-
-    Args:
-        request (Request): FastAPI request object
-        query (str): Query string
-        max_depth (int): Maximum depth
-
-    Returns:
-        OWLClassList: Pydantic model with list of classes
-    """
+    """Find the classes below Document / Artifact that fit the text, with a score for each, using an LLM."""
     # check query length
     if not query_length_check(query):
         return OWLSearchResults(results=[])
@@ -568,17 +518,7 @@ async def search_document_artifacts(
 async def search_engagement_terms(
     request: Request, query: SearchText, max_depth: BranchDepth = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
-    """
-    Get class information using the FOLIO engagement terms.
-
-    Args:
-        request (Request): FastAPI request object
-        query (str): Query string
-        max_depth (int): Maximum depth
-
-    Returns:
-        OWLClassList: Pydantic model with list of classes
-    """
+    """Find the classes below Engagement Terms that fit the text, with a score for each, using an LLM."""
     # check query length
     if not query_length_check(query):
         return OWLSearchResults(results=[])
@@ -596,17 +536,7 @@ async def search_engagement_terms(
 async def search_events(
     request: Request, query: SearchText, max_depth: BranchDepth = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
-    """
-    Get class information using the FOLIO events.
-
-    Args:
-        request (Request): FastAPI request object
-        query (str): Query string
-        max_depth (int): Maximum depth
-
-    Returns:
-        OWLClassList: Pydantic model with list of classes
-    """
+    """Find the classes below Event that fit the text, with a score for each, using an LLM."""
     # check query length
     if not query_length_check(query):
         return OWLSearchResults(results=[])
@@ -626,17 +556,7 @@ async def search_events(
 async def search_governmental_bodies(
     request: Request, query: SearchText, max_depth: BranchDepth = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
-    """
-    Get class information using the FOLIO governmental bodies.
-
-    Args:
-        request (Request): FastAPI request object
-        query (str): Query string
-        max_depth (int): Maximum depth
-
-    Returns:
-        OWLClassList: Pydantic model with list of classes
-    """
+    """Find the classes below Governmental Body that fit the text, with a score for each, using an LLM."""
     # check query length
     if not query_length_check(query):
         return OWLSearchResults(results=[])
@@ -654,17 +574,7 @@ async def search_governmental_bodies(
 async def search_industries(
     request: Request, query: SearchText, max_depth: BranchDepth = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
-    """
-    Get class information using the FOLIO industries.
-
-    Args:
-        request (Request): FastAPI request object
-        query (str): Query string
-        max_depth (int): Maximum depth
-
-    Returns:
-        OWLClassList: Pydantic model with list of classes
-    """
+    """Find the classes below Industry that fit the text, with a score for each, using an LLM."""
     # check query length
     if not query_length_check(query):
         return OWLSearchResults(results=[])
@@ -682,17 +592,7 @@ async def search_industries(
 async def search_legal_authorities(
     request: Request, query: SearchText, max_depth: BranchDepth = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
-    """
-    Get class information using the FOLIO legal authorities.
-
-    Args:
-        request (Request): FastAPI request object
-        query (str): Query string
-        max_depth (int): Maximum depth
-
-    Returns:
-        OWLClassList: Pydantic model with list of classes
-    """
+    """Find the classes below Legal Authorities that fit the text, with a score for each, using an LLM."""
     # check query length
     if not query_length_check(query):
         return OWLSearchResults(results=[])
@@ -710,9 +610,7 @@ async def search_legal_authorities(
 async def search_locations(
     request: Request, query: SearchText, max_depth: BranchDepth = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
-    """
-    Get class information using the FOLIO locations.
-    """
+    """Find the classes below Location that fit the text, with a score for each, using an LLM."""
     # check query length
     if not query_length_check(query):
         return OWLSearchResults(results=[])
@@ -730,9 +628,7 @@ async def search_locations(
 async def search_matter_narratives(
     request: Request, query: SearchText, max_depth: BranchDepth = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
-    """
-    Get class information using the FOLIO matter narratives.
-    """
+    """Find the classes below Matter Narrative that fit the text, with a score for each, using an LLM."""
     # check query length
     if not query_length_check(query):
         return OWLSearchResults(results=[])
@@ -752,9 +648,7 @@ async def search_matter_narratives(
 async def search_matter_narrative_formats(
     request: Request, query: SearchText, max_depth: BranchDepth = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
-    """
-    Get class information using the FOLIO matter narrative formats.
-    """
+    """Find the classes below Matter Narrative Format that fit the text, with a score for each, using an LLM."""
     # check query length
     if not query_length_check(query):
         return OWLSearchResults(results=[])
@@ -773,9 +667,7 @@ async def search_matter_narrative_formats(
 async def search_objectives(
     request: Request, query: SearchText, max_depth: BranchDepth = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
-    """
-    Get class information using the FOLIO objectives.
-    """
+    """Find the classes below Objectives that fit the text, with a score for each, using an LLM."""
     # check query length
     if not query_length_check(query):
         return OWLSearchResults(results=[])
@@ -792,17 +684,7 @@ async def search_objectives(
 async def search_player_actors(
     request: Request, query: SearchText, max_depth: BranchDepth = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
-    """
-    Get class information using the FOLIO player actors.
-
-    Args:
-        request (Request): FastAPI request object
-        query (str): Query string
-        max_depth (int): Maximum depth
-
-    Returns:
-        OWLClassList: Pydantic model with list of classes
-    """
+    """Find the classes below Actor / Player that fit the text, with a score for each, using an LLM."""
     # check query length
     if not query_length_check(query):
         return OWLSearchResults(results=[])
@@ -822,9 +704,7 @@ async def search_player_actors(
 async def search_standards_compatibilities(
     request: Request, query: SearchText, max_depth: BranchDepth = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
-    """
-    Get class information using the FOLIO standards compatibilities.
-    """
+    """Find the classes below Standards Compatibility that fit the text, with a score for each, using an LLM."""
     # check query length
     if not query_length_check(query):
         return OWLSearchResults(results=[])
@@ -843,9 +723,7 @@ async def search_standards_compatibilities(
 async def search_statuses(
     request: Request, query: SearchText, max_depth: BranchDepth = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
-    """
-    Get class information using the FOLIO statuses.
-    """
+    """Find the classes below Status that fit the text, with a score for each, using an LLM."""
     # check query length
     if not query_length_check(query):
         return OWLSearchResults(results=[])
@@ -863,9 +741,7 @@ async def search_statuses(
 async def search_system_identifiers(
     request: Request, query: SearchText, max_depth: BranchDepth = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
-    """
-    Get class information using the FOLIO system identifiers.
-    """
+    """Find the classes below System Identifiers that fit the text, with a score for each, using an LLM."""
     # check query length
     if not query_length_check(query):
         return OWLSearchResults(results=[])

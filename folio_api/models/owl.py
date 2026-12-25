@@ -29,9 +29,6 @@ class OWLClassList(BaseModel):
     endpoints, particularly the taxonomy endpoints that return multiple
     classes of a specific type.
 
-    Attributes:
-        classes: A list of OWLClass objects representing FOLIO ontology classes
-
     Example:
         ```json
         {
@@ -70,9 +67,6 @@ class OWLClassList(BaseModel):
 class OWLObjectPropertyList(BaseModel):
     """
     A collection of OWLObjectProperty objects from the FOLIO ontology.
-
-    Attributes:
-        properties: A list of OWLObjectProperty objects representing FOLIO ontology object properties
     """
 
     properties: List[OWLObjectProperty] = Field(
@@ -119,10 +113,6 @@ class OWLSearchResults(BaseModel):
     This model represents the results of search operations that return ontology
     classes along with relevance scores indicating how well each class matches
     the search query.
-
-    Attributes:
-        results: A list of tuples where each tuple contains an OWLClass and its
-                relevance score (higher scores indicate better matches)
 
     Example:
         ```json
