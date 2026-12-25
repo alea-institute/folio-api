@@ -46,6 +46,22 @@ class TreeFeedbackBrowserTests(ExplorerBrowserCase):
         await self.search("alpha")
         await expect(notice).to_have_count(0)
 
+    async def test_words_of_a_definition_find_a_class(self):
+        await self.open()
+        field = self.page.locator("#explore-search-input")
+        await field.fill("meaning")
+        await field.press("Enter")
+        await self.settled()
+        await expect(self.page.locator("#search-match-count")).to_have_text(
+            "No name matches “meaning”. Closest definitions: 1"
+        )
+        await self.selected("c-beta")
+        await self.page.reload()
+        await self.settled()
+        await self.search("alpha")
+        await self.selected("c-alpha")
+        await expect(self.page.locator("#search-match-count")).not_to_contain_text("definitions")
+
     async def test_a_slow_first_load_says_so(self):
         roots = self.fixtures.hold("/taxonomy/tree/data")
         await self.page.goto(f"{ORIGIN}/explore/tree")

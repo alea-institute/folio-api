@@ -145,3 +145,30 @@ def test_short_and_empty_result_queries_keep_response_shape(client):
             assert isinstance(short["tree"], dict)
         empty = _search(client, kind, query="zzzz-no-ontology-match-91f7c2")
         assert empty == {"matches": [], "tree": {}}
+
+
+def test_words_of_a_definition_find_the_class(client, folio):
+    text = "leases or lets a property"
+    assert client.get("/taxonomy/tree/search", params={"query": text}).json()["matches"] == []
+    params = {"query": text, "in_definitions": True}
+    body = client.get("/taxonomy/tree/search", params=params).json()
+    assert body["matches"][0]["label"] == "Lessor"
+    assert len(body["matches"]) == 10
+    nodes = body["tree"]["nodes"]
+    for match in body["matches"]:
+        assert nodes[match["iri"]]["match_field"] == "definition"
+        assert nodes[match["iri"]]["is_match"] is True
+    reached, pending = set(), list(body["tree"]["root_nodes"])
+    while pending:
+        node = pending.pop()
+        reached.add(node)
+        pending += nodes[node]["children"]
+    assert reached == set(nodes)
+
+
+@pytest.mark.parametrize("query", ["zzzzqqqq", "x", "a b", "<b>zzzz</b>", "a" * 1025])
+def test_a_definition_search_without_a_match_is_empty(client, query):
+    params = {"query": query, "in_definitions": True}
+    response = client.get("/taxonomy/tree/search", params=params)
+    assert response.status_code == 200
+    assert response.json() == {"matches": [], "tree": {}}

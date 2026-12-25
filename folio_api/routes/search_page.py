@@ -10,6 +10,7 @@ from fastapi import APIRouter, Request, status
 from starlette.responses import Response
 
 # project
+from folio_api.folio_compat import classes_by_definition
 from folio_api.routes.search import query_length_check, search_prefix
 
 # API router
@@ -25,10 +26,15 @@ async def search_page(request: Request, q: str = "") -> Response:
     query = q.strip()
     searched = query_length_check(query)
     classes, properties = [], []
+    by_definition = False
     if searched:
         # One more than the page holds tells whether it leaves any out.
         found = await search_prefix(request, query, limit=MAX_RESULTS + 1)
         classes, properties = found.classes, found.properties
+        if not classes and not properties:
+            # The visitor may know the meaning and not the name.
+            by_definition = True
+            classes = classes_by_definition(request.app.state.folio, query)
 
     typeahead_js_path = (
         Path(__file__).parent.parent / "static" / "js" / "typeahead_search.js"
@@ -39,6 +45,7 @@ async def search_page(request: Request, q: str = "") -> Response:
         {
             "query": query,
             "searched": searched,
+            "by_definition": by_definition,
             "classes": classes[:MAX_RESULTS],
             "more_classes": len(classes) > MAX_RESULTS,
             "properties": properties[:MAX_RESULTS],
