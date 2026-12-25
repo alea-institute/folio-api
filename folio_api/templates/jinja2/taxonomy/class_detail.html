@@ -91,7 +91,7 @@
                             {{ owl_class.iri }}
                         </span>
                     </div>
-                    <button onclick="copyIRI()" 
+                    <button onclick="copyIRI(this)" 
                             class="self-end sm:self-auto sm:ml-auto py-1 px-2 rounded text-blue-600 hover:bg-blue-50 transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-blue-500 flex-shrink-0" 
                             aria-label="Copy IRI to clipboard">
                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -641,17 +641,6 @@
     // Inline node and edge data first
     var nodes = {{ nodes|tojson|safe }};
     var edges = {{ edges|tojson|safe }};
-    
-    // Function to copy IRI to clipboard
-    function copyIRI() {
-        const iriElement = document.getElementById('iri-value');
-        if (iriElement) {
-            const iri = iriElement.getAttribute('title') || iriElement.textContent;
-            navigator.clipboard.writeText(iri).then(() => {
-                alert('IRI copied to clipboard');
-            }).catch(err => { console.error('Failed to copy', err); });
-        }
-    }
     
     // Setup Cytoscape functionality
     document.addEventListener('DOMContentLoaded', function() {
