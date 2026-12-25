@@ -11,7 +11,9 @@ from fastapi import APIRouter, HTTPException, Query, Request, status
 from folio_api.errors import not_found
 from folio_api.models.answers import EntityGraph
 from folio_api.openapi_docs import GRAPH_ENTITY_NOT_FOUND, answer
-from folio_api.ontologies import canon_status_message, requested_ontology
+from folio_api.ontologies import (
+    canon_status_message, find_by_trailing_identifier, requested_ontology,
+)
 from folio_api.parameters import EntityPath
 from folio import FOLIO, OWLClass, OWLObjectProperty
 from starlette.responses import JSONResponse, Response
@@ -38,9 +40,8 @@ def _resolve_entity(folio: FOLIO, iri: str):
       1. Direct lookup as class, then as property.
       2. If iri starts with http: try the last URL segment as both.
       3. If iri is segment-only: try with the FOLIO prefix prepended.
-      (Suffix-match fallback is omitted — strategies 1-3 cover every observed
-       user link form; suffix-match in properties.py is a legacy fallback for
-       malformed inputs we don't need to support here.)
+      4. Match the end of an IRI, for entries that keep an outside namespace,
+         such as `time#before`.
     """
     cls = folio[iri]
     if cls:
@@ -64,6 +65,10 @@ def _resolve_entity(folio: FOLIO, iri: str):
         prop = folio.get_property(full)
         if prop:
             return prop, "property"
+    if cls := find_by_trailing_identifier(folio.classes, iri):
+        return cls, "class"
+    if prop := find_by_trailing_identifier(folio.object_properties, iri):
+        return prop, "property"
     return None, None
 
 
