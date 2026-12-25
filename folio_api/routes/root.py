@@ -8,10 +8,13 @@ import json
 # packages
 from fastapi import APIRouter, Request, status
 from folio import FOLIO, OWLClass, OWLObjectProperty
-from starlette.responses import JSONResponse, Response
+from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 
 # project
 from folio_api.models.owl import OWLPropertyEntity
+from folio_api.openapi_docs import (
+    ENTITY_NOT_FOUND, JSONLDResponse, MarkdownResponse, XMLResponse,
+)
 from folio_api.ontologies import find_by_trailing_identifier
 from folio_api.rendering import get_node_neighbors, get_property_neighbors, strip_folio_prefix
 
@@ -85,6 +88,7 @@ def describe_entity(entity: OWLClass | OWLObjectProperty) -> OWLClass:
     summary="FOLIO Ontology Explorer",
     description="Redirects to the interactive ontology explorer at /explore/tree",
     status_code=status.HTTP_302_FOUND,
+    response_class=RedirectResponse,
     responses={
         status.HTTP_302_FOUND: {
             "description": "Redirect to the FOLIO Ontology Explorer",
@@ -132,19 +136,21 @@ async def root_redirect() -> Response:
             "content": {
                 "application/json": {
                     "example": {
-                        "iri": "R8pNPutX0TN6DlEqkyZuxSw",
+                        "iri": "https://folio.openlegalstandard.org/R8pNPutX0TN6DlEqkyZuxSw",
                         "label": "Lessor",
-                        "definition": "A party that grants a right to use something in return for payment.",
-                        "subClassOf": ["oS5FqyVBbOYQbhqb0G28oZR"],
-                        "superClassOfIris": ["tBwJ5Vv1FxWdYC7hb3rCJcG"],
+                        "sub_class_of": [
+                            "https://folio.openlegalstandard.org/RCEDL3kMYgjFUEOhOyGp3IE"
+                        ],
+                        "parent_class_of": [],
+                        "definition": "A lessor is a person or entity that leases or lets a property to another; a landlord.",
                     }
                 }
             },
         },
         status.HTTP_404_NOT_FOUND: {
-            "description": "Class not found",
+            "description": "Entity not found",
             "content": {
-                "application/json": {"example": {"message": "Class not found."}}
+                "application/json": {"example": {"message": "Entity not found."}}
             },
         },
     },
@@ -185,6 +191,7 @@ async def get_class(request: Request, iri: str) -> OWLClass | OWLPropertyEntity:
     summary="Get Class by IRI (Markdown)",
     description="Retrieves ontology class information by its IRI identifier in Markdown format",
     status_code=status.HTTP_200_OK,
+    response_class=MarkdownResponse,
     responses={
         status.HTTP_200_OK: {
             "description": "Successfully retrieved class information in Markdown format",
@@ -195,8 +202,8 @@ async def get_class(request: Request, iri: str) -> OWLClass | OWLPropertyEntity:
             },
         },
         status.HTTP_404_NOT_FOUND: {
-            "description": "Class not found",
-            "content": {"text/plain": {"example": "Class not found."}},
+            "description": "Entity not found",
+            "content": {"text/plain": {"example": "Entity not found."}},
         },
     },
 )
@@ -276,6 +283,8 @@ async def get_class_markdown(request: Request, iri: str) -> Response:
     response_model=None,
     summary="Get Class by IRI (JSON-LD)",
     description="Retrieves ontology class information by its IRI identifier in JSON-LD format",
+    response_class=JSONLDResponse,
+    responses=ENTITY_NOT_FOUND,
 )
 async def get_class_jsonld(request: Request, iri: str) -> JSONResponse:
     """
@@ -339,6 +348,8 @@ async def get_class_jsonld(request: Request, iri: str) -> JSONResponse:
     response_model=None,
     summary="Get Class by IRI (OWL XML)",
     description="Retrieves ontology class information by its IRI identifier in OWL XML format",
+    response_class=XMLResponse,
+    responses=ENTITY_NOT_FOUND,
 )
 async def get_class_xml(request: Request, iri: str) -> Response:
     """
@@ -362,9 +373,7 @@ async def get_class_xml(request: Request, iri: str) -> Response:
     folio: FOLIO = request.app.state.folio
     entity, entity_type = _resolve_iri(folio, iri)
     if not entity:
-        return Response(
-            status_code=404, content=json.dumps({"message": "Entity not found."})
-        )
+        return JSONResponse(status_code=404, content={"message": "Entity not found."})
 
     if entity_type == "class":
         return Response(content=entity.to_owl_xml(), media_type="application/xml")
@@ -400,6 +409,8 @@ async def get_class_xml(request: Request, iri: str) -> Response:
     response_model=None,
     summary="Get Class by IRI (HTML)",
     description="Retrieves ontology class information by its IRI identifier in a human-readable HTML format",
+    response_class=HTMLResponse,
+    responses={status.HTTP_404_NOT_FOUND: {"description": "Entity not found"}},
 )
 async def get_class_html(request: Request, iri: str) -> Response:
     """

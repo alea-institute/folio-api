@@ -7,6 +7,9 @@ from fastapi import APIRouter, Request, status
 from folio import FOLIO
 from starlette.responses import JSONResponse
 
+# project
+from folio_api.openapi_docs import SUBJECT_NOT_FOUND
+
 # API router
 router = APIRouter(tags=["ontology"])
 
@@ -18,6 +21,7 @@ router = APIRouter(tags=["ontology"])
     summary="Find Semantic Connections",
     description="Find subject-property-object triples between FOLIO concepts",
     status_code=status.HTTP_200_OK,
+    responses=SUBJECT_NOT_FOUND,
 )
 async def find_connections(
     request: Request,

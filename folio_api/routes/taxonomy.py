@@ -8,13 +8,14 @@ from pathlib import Path
 # packages
 from fastapi import APIRouter, Depends, Request, status
 from folio import FOLIO, FOLIO_TYPE_IRIS
-from starlette.responses import Response, JSONResponse, RedirectResponse
+from starlette.responses import HTMLResponse, Response, JSONResponse, RedirectResponse
 
 # project
 from folio_api.models import OWLClassList
 from folio_api.label_index import get_label_index
 from folio_api.rendering import get_node_neighbors, strip_folio_prefix
 
+from folio_api.openapi_docs import EXPLORER_REDIRECT, ONTOLOGY_PARAMETER, tree_responses
 from folio_api.ontologies import (
     OWL_THING, ROOT_CLASS_IRI_IDS, OntologyEntry, get_ontology, resolve_class, tree_redirect_url,
 )
@@ -494,13 +495,14 @@ async def get_system_identifiers(request: Request, max_depth: int = 1) -> OWLCla
     tags=["taxonomy"],
     response_model=None,
     summary="List All Taxonomy Branches",
-    description="List all 24 taxonomy branches with concept counts",
+    description="List all 24 taxonomy branches with their number of top-level concepts",
     status_code=status.HTTP_200_OK,
 )
 async def list_branches(request: Request) -> JSONResponse:
-    """List all taxonomy branches with their concept counts.
+    """List all taxonomy branches with their number of top-level concepts.
 
-    Returns a JSON object mapping branch names to concept counts.
+    Returns a JSON object that maps each branch name to the number of concepts
+    directly below the branch. Deeper concepts are not counted.
     """
     folio: FOLIO = request.app.state.folio
 
@@ -550,6 +552,8 @@ async def list_branches(request: Request) -> JSONResponse:
     summary="Get Taxonomy Tree Data",
     description="Get hierarchical data for the taxonomy tree view in jsTree format",
     status_code=status.HTTP_200_OK,
+    responses=tree_responses(),
+    openapi_extra=ONTOLOGY_PARAMETER,
 )
 async def get_tree_data(
     request: Request, node_id: str = "#", max_depth: int = 1,
@@ -644,6 +648,8 @@ async def get_tree_data(
     summary="Get Single Node Data",
     description="Get detailed data for a single taxonomy node",
     status_code=status.HTTP_200_OK,
+    responses=tree_responses("Class"),
+    openapi_extra=ONTOLOGY_PARAMETER,
 )
 async def get_node_data(
     request: Request, iri: str,
@@ -783,6 +789,8 @@ async def get_node_data(
     summary="Get Path to Node",
     description="Get the complete path from root to a specific node in the taxonomy tree",
     status_code=status.HTTP_200_OK,
+    responses=tree_responses("Class"),
+    openapi_extra=ONTOLOGY_PARAMETER,
 )
 async def get_path_to_node(
     request: Request, iri: str,
@@ -866,6 +874,8 @@ async def get_path_to_node(
     summary="Search Taxonomy Tree",
     description="Search for classes and return a filtered tree structure containing only matches and their ancestors",
     status_code=status.HTTP_200_OK,
+    responses=tree_responses(),
+    openapi_extra=ONTOLOGY_PARAMETER,
 )
 async def search_taxonomy_tree(
     request: Request, query: str,
@@ -1228,7 +1238,9 @@ async def get_class_details_html(
     response_model=None,
     summary="Interactive Taxonomy Tree Explorer",
     description="Explore the FOLIO taxonomy using an interactive tree view",
-    status_code=status.HTTP_200_OK,
+    status_code=status.HTTP_301_MOVED_PERMANENTLY,
+    response_class=RedirectResponse,
+    responses={status.HTTP_301_MOVED_PERMANENTLY: EXPLORER_REDIRECT},
 )
 async def explore_taxonomy_tree(request: Request) -> Response:
     """Redirect to the unified explore tree view."""
@@ -1243,6 +1255,7 @@ async def explore_taxonomy_tree(request: Request) -> Response:
     summary="Browse Top-Level OWL Classes",
     description="Browse all top-level OWL classes in the ontology in a human-readable HTML format",
     status_code=status.HTTP_200_OK,
+    response_class=HTMLResponse,
 )
 async def browse_top_level_classes(request: Request) -> Response:
     """
