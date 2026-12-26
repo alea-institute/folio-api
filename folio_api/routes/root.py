@@ -20,6 +20,7 @@ from folio_api.openapi_docs import (
 from folio_api.parameters import EntityId
 from folio_api.ontologies import find_by_trailing_identifier
 from folio_api.rendering import get_node_neighbors, get_property_neighbors, strip_folio_prefix
+from folio_api.rendering.owl_xml import class_owl_xml
 
 # API router
 router = APIRouter(prefix="", tags=["ontology"])
@@ -376,7 +377,7 @@ async def get_class_xml(request: Request, iri: EntityId) -> Response:
         return not_found("Entity not found.", "message")
 
     if entity_type == "class":
-        return Response(content=entity.to_owl_xml(), media_type="application/xml")
+        return Response(content=class_owl_xml(entity), media_type="application/xml")
 
     # Inline OWL XML for properties
     prop = entity
