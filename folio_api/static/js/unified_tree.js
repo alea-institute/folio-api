@@ -634,6 +634,8 @@ async function toggleSiblingsRow(row) {
     const generation = searchGeneration;
     const button = row.children('.siblings-toggle');
     if (button.prop('disabled')) return;
+    // Loading disables the button, which would drop a keyboard reader's focus.
+    const focused = document.activeElement === button[0];
     let success = true;
     try {
         if (row.data('siblingsOpen')) {
@@ -652,6 +654,7 @@ async function toggleSiblingsRow(row) {
         if (generation === searchGeneration) {
             if (success) saveViewSoon(generation);
         }
+        if (focused && document.activeElement === document.body) button[0].focus({ preventScroll: true });
     }
 }
 
@@ -1235,6 +1238,13 @@ function resetUrlParameters() {
 
 // ---------- Keyboard navigation ----------
 function setupKeyboardNavigation() {
+    // A search can leave dozens of controls between a row and its details.
+    document.getElementById('skip-to-details').addEventListener('click', event => {
+        event.preventDefault(); // The address belongs to the selection, so it takes no fragment.
+        const tab = document.querySelector('#detail-tabs [aria-selected="true"]');
+        tab.focus();
+        tab.scrollIntoView({ block: 'nearest' });
+    });
     document.getElementById('explore-tree').addEventListener('focusin', event => {
         if (event.target.matches('.tree-node')) setTabStop(event.target);
     });

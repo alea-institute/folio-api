@@ -61,6 +61,11 @@
         padding-left: 6px;
         margin-bottom: 2px;
     }
+    /* Shown only while it has the focus */
+    .skip-link:not(:focus) {
+        position: absolute; width: 1px; height: 1px; padding: 0;
+        overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+    }
     .section-tree-root > .tree-node > .children-container > .tree-node > .node-content {
         font-weight: 500;
         border-bottom: 1px solid rgba(209, 213, 219, 0.5);
@@ -212,6 +217,9 @@
         </div>
         {% if not tree_status %}
         <div id="tree-history-notice" data-busy role="status" class="p-2 text-sm">Loading...</div>
+        {% endif %}
+        {% if not tree_status %}
+        <a href="#detail-tabs" id="skip-to-details" class="skip-link text-sm font-semibold text-blue-700 underline p-2">Skip to details</a>
         {% endif %}
         <div id="explore-tree" class="overflow-y-auto flex-grow border border-gray-100 rounded p-2" style="max-height: calc(100vh - 124px);">
             {% if tree_status %}
