@@ -12,7 +12,7 @@ from folio_api.errors import not_found
 from folio_api.models.answers import EntityGraph
 from folio_api.openapi_docs import GRAPH_ENTITY_NOT_FOUND, answer
 from folio_api.ontologies import (
-    canon_status_message, find_by_trailing_identifier, requested_ontology,
+    canon_status_message, class_name, find_by_trailing_identifier, requested_ontology,
 )
 from folio_api.parameters import EntityPath
 from folio import FOLIO, OWLClass, OWLObjectProperty
@@ -127,6 +127,8 @@ def _child_count(entity, etype: str, folio: FOLIO, property_children: dict) -> i
 
 
 def _label_of(entity) -> str:
+    if isinstance(entity, OWLClass):
+        return class_name(entity)
     return entity.label or "Unnamed"
 
 

@@ -22,7 +22,7 @@ from folio_api.openapi_docs import (
 )
 from folio_api.parameters import NodeId, PropertyPath, PropertySearchText
 from folio_api.ontologies import (
-    HIDDEN_ROOT_PROPERTY_IRIS, OntologyEntry, find_by_trailing_identifier, get_ontology,
+    HIDDEN_ROOT_PROPERTY_IRIS, OntologyEntry, class_name, find_by_trailing_identifier, get_ontology,
     resolve_property, tree_redirect_url,
 )
 
@@ -165,12 +165,12 @@ async def browse_properties(request: Request) -> Response:
         for d_iri in prop.domain:
             cls = folio[d_iri]
             if cls:
-                domain_labels.append(cls.label or d_iri.split("/")[-1])
+                domain_labels.append(class_name(cls))
         range_labels = []
         for r_iri in prop.range:
             cls = folio[r_iri]
             if cls:
-                range_labels.append(cls.label or r_iri.split("/")[-1])
+                range_labels.append(class_name(cls))
 
         root_data.append({
             "prop": prop,
@@ -327,7 +327,7 @@ async def get_property_node_data(
         if cls:
             domain_classes.append({
                 "iri": cls.iri,
-                "label": cls.label or "Unnamed Class",
+                "label": class_name(cls),
                 "definition": cls.definition or "No definition available",
             })
     domain_classes.sort(key=lambda x: x["label"].lower())
@@ -339,7 +339,7 @@ async def get_property_node_data(
         if cls:
             range_classes.append({
                 "iri": cls.iri,
-                "label": cls.label or "Unnamed Class",
+                "label": class_name(cls),
                 "definition": cls.definition or "No definition available",
             })
     range_classes.sort(key=lambda x: x["label"].lower())
@@ -648,7 +648,7 @@ async def get_property_details_html(
     for d_iri in prop.domain:
         cls = folio[d_iri]
         if cls:
-            domain_classes.append({"iri": cls.iri, "label": cls.label or "Unnamed", "definition": cls.definition or ""})
+            domain_classes.append({"iri": cls.iri, "label": class_name(cls), "definition": cls.definition or ""})
     domain_classes.sort(key=lambda x: x["label"].lower())
 
     # Range classes
@@ -656,7 +656,7 @@ async def get_property_details_html(
     for r_iri in prop.range:
         cls = folio[r_iri]
         if cls:
-            range_classes.append({"iri": cls.iri, "label": cls.label or "Unnamed", "definition": cls.definition or ""})
+            range_classes.append({"iri": cls.iri, "label": class_name(cls), "definition": cls.definition or ""})
     range_classes.sort(key=lambda x: x["label"].lower())
 
     # Inverse

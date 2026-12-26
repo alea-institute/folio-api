@@ -18,7 +18,7 @@ from folio_api.openapi_docs import (
     ENTITY_NOT_FOUND, JSONLDResponse, MarkdownResponse, XMLResponse, answer,
 )
 from folio_api.parameters import EntityId
-from folio_api.ontologies import find_by_trailing_identifier
+from folio_api.ontologies import class_name, find_by_trailing_identifier
 from folio_api.rendering import get_node_neighbors, get_property_neighbors, strip_folio_prefix
 from folio_api.rendering.owl_xml import class_owl_xml
 
@@ -271,7 +271,8 @@ async def get_class_markdown(request: Request, iri: EntityId) -> Response:
         )
 
     if entity_type == "class":
-        return Response(content=entity.to_markdown(), media_type="text/markdown")
+        named = entity.model_copy(update={"label": class_name(entity)})
+        return Response(content=named.to_markdown(), media_type="text/markdown")
 
     # Inline markdown for properties (OWLObjectProperty lacks to_markdown())
     prop = entity
@@ -320,14 +321,14 @@ async def get_class_markdown(request: Request, iri: EntityId) -> Response:
         lines.append("")
         for d_iri in prop.domain:
             cls = folio[d_iri]
-            lines.append(f"- {cls.label if cls else d_iri}")
+            lines.append(f"- {class_name(cls) if cls else d_iri}")
         lines.append("")
     if prop.range:
         lines.append("## Range")
         lines.append("")
         for r_iri in prop.range:
             cls = folio[r_iri]
-            lines.append(f"- {cls.label if cls else r_iri}")
+            lines.append(f"- {class_name(cls) if cls else r_iri}")
         lines.append("")
     if prop.inverse_of:
         inv = folio.get_property(prop.inverse_of)
@@ -561,6 +562,7 @@ async def get_class_html(request: Request, iri: EntityId) -> Response:
             {
                 "request": request,
                 "owl_class": owl_class,
+                "class_name": class_name(owl_class),
                 "folio_graph": folio,
                 "nodes": nodes,
                 "edges": edges,
@@ -598,14 +600,14 @@ async def get_class_html(request: Request, iri: EntityId) -> Response:
     for d_iri in prop.domain:
         cls = folio[d_iri]
         if cls:
-            domain_classes.append({"iri": cls.iri, "label": cls.label or "Unnamed"})
+            domain_classes.append({"iri": cls.iri, "label": class_name(cls)})
     domain_classes.sort(key=lambda x: x["label"].lower())
 
     range_classes = []
     for r_iri in prop.range:
         cls = folio[r_iri]
         if cls:
-            range_classes.append({"iri": cls.iri, "label": cls.label or "Unnamed"})
+            range_classes.append({"iri": cls.iri, "label": class_name(cls)})
     range_classes.sort(key=lambda x: x["label"].lower())
 
     # Inverse
