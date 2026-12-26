@@ -302,12 +302,14 @@ async def get_class_markdown(request: Request, iri: EntityId) -> Response:
         for ex in prop.examples:
             lines.append(f"- {ex}")
         lines.append("")
-    if prop.sub_property_of:
+    # Every top-level property names OWL's own root, which says nothing here.
+    parent_iris = [
+        p_iri for p_iri in prop.sub_property_of if p_iri != OWL_TOP_OBJECT_PROPERTY
+    ]
+    if parent_iris:
         lines.append("## Parent Properties")
         lines.append("")
-        for p_iri in prop.sub_property_of:
-            if p_iri == OWL_TOP_OBJECT_PROPERTY:
-                continue
+        for p_iri in parent_iris:
             p = folio.get_property(p_iri)
             # INTERIM: strip_folio_prefix can be removed once FOLIO PR #5 is merged
             lines.append(f"- {strip_folio_prefix(p.label) if p else p_iri}")
