@@ -692,7 +692,7 @@ async def get_node_data(
                 parents.append(
                     {
                         "iri": parent.iri,
-                        "label": parent.label or "Unnamed Class",
+                        "label": class_name(parent),
                         "definition": parent.definition or "No definition available",
                     }
                 )

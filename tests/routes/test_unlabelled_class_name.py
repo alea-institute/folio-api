@@ -67,6 +67,11 @@ def test_its_path_names_it(client):
     assert [each["label"] for each in path] == ["owl:Thing"]
 
 
+def test_the_data_of_a_top_level_class_names_its_parent(client):
+    data = client.get("/taxonomy/tree/node/R8CdMpOM0RmyrgCCvbpiLS0").json()
+    assert [each["label"] for each in data["parents"]] == ["owl:Thing"]
+
+
 def test_property_data_names_its_domain_and_range(client):
     data = client.get(f"/properties/tree/node/{OPERATORS}").json()
     for field in ("domain_classes", "range_classes"):
