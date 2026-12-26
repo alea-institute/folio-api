@@ -61,14 +61,19 @@ def field_matches(entity, query: str, query_lower: str, query_title: str) -> boo
     return False
 
 
-def _name_forms(*names: Optional[str]) -> list[str]:
-    """Lowercase names, with and without the ``folio:`` that the pages leave out."""
-    return [
-        unicodedata.normalize("NFC", form).lower()
-        for name in names
-        if name
-        for form in dict.fromkeys((name, strip_folio_prefix(name)))
-    ]
+def _lowered(names: Iterable[Optional[str]]) -> list[str]:
+    return [unicodedata.normalize("NFC", name).lower() for name in names if name]
+
+
+def _ranked_names(prop: OWLObjectProperty) -> list[list[str]]:
+    """Lowercase names: its own, the alternative ones, then both with ``folio:``.
+
+    The pages leave that prefix out. It counts last, or "fo" would find ``folio:or``
+    before a name that a reader sees start with "fo".
+    """
+    own, others = [prop.label], [*prop.alternative_labels, prop.preferred_label]
+    shown = [[strip_folio_prefix(n) for n in names if n] for names in (own, others)]
+    return [_lowered(names) for names in (*shown, own, others)]
 
 
 @dataclass(frozen=True)
@@ -152,12 +157,7 @@ class LabelIndex:
         self.classes = _Haystacks(folio.classes, skip_empty=True)
         self.properties = _Haystacks(folio.object_properties)
         self._property_names = [
-            (
-                prop,
-                _name_forms(prop.label),
-                _name_forms(*prop.alternative_labels, prop.preferred_label),
-            )
-            for prop in folio.object_properties
+            (prop, _ranked_names(prop)) for prop in folio.object_properties
         ]
 
     def properties_by_name(self, query: str) -> list[OWLObjectProperty]:
@@ -168,8 +168,8 @@ class LabelIndex:
         """
         text = query.lower()
         ranked = []
-        for prop, own, others in self._property_names:
-            for rank, names in enumerate((own, others)):
+        for prop, groups in self._property_names:
+            for rank, names in enumerate(groups):
                 lengths = [len(name) for name in names if name.startswith(text)]
                 if lengths:
                     ranked.append((rank, min(lengths), prop))

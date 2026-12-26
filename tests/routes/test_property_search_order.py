@@ -37,6 +37,16 @@ def test_names_that_start_with_the_text_precede_those_that_contain_it(client):
     assert starts == sorted(starts, reverse=True)
 
 
+@pytest.mark.parametrize(
+    ("query", "first"), [("fo", {"found", "hasNext", "for expression"}), ("fol", {"hasNext"})]
+)
+def test_the_hidden_prefix_is_no_reason_to_come_first(client, query, first):
+    """Every ``folio:`` label starts with "fo", but readers see "or", not "folio:or"."""
+    labels = list(map(strip_folio_prefix, _properties(client, query)))
+    assert set(labels[: len(first)]) == first
+    assert "or" in labels
+
+
 def test_the_order_adds_and_drops_nothing(client, folio):
     from folio_api.label_index import get_label_index
 
