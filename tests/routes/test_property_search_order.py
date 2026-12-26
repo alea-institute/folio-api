@@ -47,9 +47,26 @@ def test_the_hidden_prefix_is_no_reason_to_come_first(client, query, first):
     assert "or" in labels
 
 
-def test_the_order_adds_and_drops_nothing(client, folio):
+@pytest.mark.parametrize("query", ["fo", "Fo", "fol", "folio"])
+def test_names_that_show_the_text_precede_those_that_hide_it(client, query):
+    """A reader sees "fo" in "preparedFor", but not in "or", which is "folio:or"."""
+    found = client.get("/search/prefix", params={"query": query}).json()["properties"]
+    seen = [
+        any(
+            query.lower() in strip_folio_prefix(name).lower()
+            for name in (p["label"], p["preferred_label"], *p["alternative_labels"])
+            if name
+        )
+        for p in found
+    ]
+    assert seen[0] and not seen[-1]
+    assert seen == sorted(seen, reverse=True)
+
+
+@pytest.mark.parametrize("query", ["co", "fo", "folio:"])
+def test_the_order_adds_and_drops_nothing(client, folio, query):
     from folio_api.label_index import get_label_index
 
-    found = _properties(client, "co")
-    unordered = get_label_index(folio).properties.matches("co")
+    found = _properties(client, query)
+    unordered = get_label_index(folio).properties.matches(query)
     assert sorted(found) == sorted(prop.label for prop in unordered)

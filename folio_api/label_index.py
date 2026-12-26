@@ -20,6 +20,7 @@ to the per-field check.
 
 from __future__ import annotations
 
+import math
 import operator
 import threading
 import unicodedata
@@ -165,15 +166,27 @@ class LabelIndex:
 
         A property's own name counts before its alternative names, and a shorter name
         before a longer one. The ontology's order decides the rest.
+
+        A text such as "fo" also fits the prefix ``folio:`` that the pages leave out.
+        For it, the names in which a reader sees the text come before those that have
+        it in the prefix only.
         """
         text = query.lower()
+        fits_the_prefix = "folio".startswith(text)
         ranked = []
         for prop, groups in self._property_names:
-            for rank, names in enumerate(groups):
-                lengths = [len(name) for name in names if name.startswith(text)]
-                if lengths:
-                    ranked.append((rank, min(lengths), prop))
-                    break
+            starts = [
+                (rank, len(name))
+                for rank, names in enumerate(groups)
+                for name in names
+                if name.startswith(text)
+            ]
+            best = min(starts, default=None)
+            if fits_the_prefix and (best is None or best[0] > 1):
+                if any(text in name for names in groups[:2] for name in names):
+                    best = (1, math.inf)
+            if best:
+                ranked.append((*best, prop))
         ranked.sort(key=operator.itemgetter(0, 1))
         return [prop for _, _, prop in ranked]
 
