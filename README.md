@@ -143,6 +143,7 @@ The following environment variables can be set:
 - `ANTHROPIC_API_KEY`: Your Anthropic API key (if using Anthropic models)
 - `GOOGLE_API_KEY`: Your Google API key (if using Google models)
 - `XAI_API_KEY`: Your xAI API key (if using Grok models)
+- `VLLM_API_KEY`: Your vLLM server's API key (if the server asks for one)
 - `PORT`: The port on which the API server runs (default: 8000)
 - `WEB_PORT`: The port on which the web server runs (default: 80)
 

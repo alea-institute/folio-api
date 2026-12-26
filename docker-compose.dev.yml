@@ -11,7 +11,11 @@ services:
       - ./folio_api:/app/folio_api:ro  # Mount code for development
     environment:
       - PORT=${PORT:-8000}
-      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY:-}
+      - XAI_API_KEY=${XAI_API_KEY:-}
+      - VLLM_API_KEY=${VLLM_API_KEY:-}
       - PYTHONPATH=/app
     # Override the command to enable hot-reloading
     command: ["bash", "-c", "/app/.local/bin/uv run uvicorn folio_api.api:app --host 0.0.0.0 --port ${PORT:-8000} --reload --reload-dir /app/folio_api"]
