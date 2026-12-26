@@ -41,7 +41,10 @@ def load_canon_snapshot(path: Path = CANON_FIXTURE_PATH) -> str:
     return load_snapshot(path, digest=CANON_FIXTURE_SHA256, name="Canon")
 
 
-TEST_TELEMETRY_DIR = str(Path(tempfile.gettempdir()) / "folio-api-test-telemetry")
+# A directory of its own for each run, removed at exit: a test empties it and then
+# reads back every line, so two runs at once would mix their records.
+_TELEMETRY = tempfile.TemporaryDirectory(prefix="folio-api-test-telemetry-")
+TEST_TELEMETRY_DIR = _TELEMETRY.name
 
 
 def make_test_config() -> dict:

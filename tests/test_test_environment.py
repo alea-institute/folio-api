@@ -17,6 +17,7 @@ from tests.support import (
     isolated_environment,
     load_snapshot,
     make_test_config,
+    TEST_TELEMETRY_DIR,
 )
 
 
@@ -60,6 +61,23 @@ def test_config_is_fresh_and_has_no_provider_key():
     first["api"]["title"] = "changed"
     assert make_test_config()["llm"]["api_key"] is None
     assert make_test_config()["api"]["title"] != "changed"
+
+
+def test_each_test_run_has_its_own_telemetry_directory():
+    other = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "from tests.support import TEST_TELEMETRY_DIR; print(TEST_TELEMETRY_DIR)",
+        ],
+        cwd=Path(__file__).resolve().parents[1],
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=30,
+    ).stdout.strip()
+    assert other and other != TEST_TELEMETRY_DIR
+    assert not Path(other).exists()
 
 
 def test_fresh_collection_does_not_read_runtime_config_or_ontology_cache():
