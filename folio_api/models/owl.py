@@ -43,12 +43,14 @@ class OWLClassList(BaseModel):
 
     classes: List[OWLClass] = Field(
         description="List of OWLClass objects from the FOLIO ontology",
-        example=[
-            {
-                "iri": "R8pNPutX0TN6DlEqkyZuxSw",
-                "label": "Lessor",
-                "definition": "A party that grants a right to use something in return for payment.",
-            }
+        examples=[
+            [
+                {
+                    "iri": "R8pNPutX0TN6DlEqkyZuxSw",
+                    "label": "Lessor",
+                    "definition": "A party that grants a right to use something in return for payment.",
+                }
+            ]
         ],
     )
     properties: List[OWLObjectProperty] = Field(
@@ -67,12 +69,14 @@ class OWLObjectPropertyList(BaseModel):
 
     properties: List[OWLObjectProperty] = Field(
         description="List of OWLObjectProperty objects from the FOLIO ontology",
-        example=[
-            {
-                "iri": "R6qohvM786wjw0MNQJg9Dq",
-                "label": "drafted",
-                "definition": "A relationship indicating that something was drafted.",
-            }
+        examples=[
+            [
+                {
+                    "iri": "R6qohvM786wjw0MNQJg9Dq",
+                    "label": "drafted",
+                    "definition": "A relationship indicating that something was drafted.",
+                }
+            ]
         ],
     )
 
@@ -133,14 +137,16 @@ class OWLSearchResults(BaseModel):
 
     results: List[Tuple[OWLClass, Union[int, float]]] = Field(
         description="List of tuples containing OWLClass objects and their relevance scores",
-        example=[
+        examples=[
             [
-                {
-                    "iri": "R8pNPutX0TN6DlEqkyZuxSw",
-                    "label": "Lessor",
-                    "definition": "A party that grants a right to use something in return for payment.",
-                },
-                0.95,
+                [
+                    {
+                        "iri": "R8pNPutX0TN6DlEqkyZuxSw",
+                        "label": "Lessor",
+                        "definition": "A party that grants a right to use something in return for payment.",
+                    },
+                    0.95,
+                ]
             ]
         ],
     )
