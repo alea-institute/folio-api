@@ -1,11 +1,11 @@
 {% extends "layouts/base.html" %}
 
-{% block title %}{{ owl_class.label or "Unnamed Class" }} - FOLIO Ontology{% endblock %}
+{% block title %}{{ class_name }} - FOLIO Ontology{% endblock %}
 
 {% block meta_description %}{{ owl_class.definition or "No definition available" }}{% endblock %}
 {% block meta_keywords %}legal, ontology, standard, open, information, {{ owl_class.label or "" }}{% endblock %}
 
-{% block header_title %}{{ owl_class.label or "Unnamed Class" }}{% endblock %}
+{% block header_title %}{{ class_name }}{% endblock %}
 {% block header_subtitle %}{{ owl_class.definition or "No definition available" }}{% endblock %}
 
 {% block extra_head %}
@@ -86,7 +86,7 @@
     <section class="card animate-fade-in border-t-4 border-[--color-primary]">
         <div class="flex justify-between items-start">
             <div>
-                <h3 class="text-2xl font-semibold mb-2 text-[--color-primary]">{{ owl_class.label or "Unnamed Class" }}</h3>
+                <h3 class="text-2xl font-semibold mb-2 text-[--color-primary]">{{ class_name }}</h3>
                 <div class="flex flex-col sm:flex-row sm:items-center text-gray-500 text-sm mb-4">
                     <span class="font-medium mb-1 sm:mb-0 sm:mr-1.5 flex-shrink-0">IRI:</span>
                     <div class="overflow-hidden flex-1 min-w-0 mb-1 sm:mb-0 sm:mr-2">

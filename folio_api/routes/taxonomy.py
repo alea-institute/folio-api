@@ -27,7 +27,7 @@ from folio_api.openapi_docs import (
 )
 from folio_api.parameters import BranchDepth, EntityPath, NodeId, TreeSearchText
 from folio_api.ontologies import (
-    OWL_THING, ROOT_CLASS_IRI_IDS, OntologyEntry, get_ontology, resolve_class, tree_redirect_url,
+    OWL_THING, class_name, ROOT_CLASS_IRI_IDS, OntologyEntry, get_ontology, resolve_class, tree_redirect_url,
 )
 
 # API router
@@ -598,7 +598,7 @@ async def get_tree_data(
             result.append(
                 {
                     "id": owl_class.iri,
-                    "text": owl_class.label or "Unnamed Class",
+                    "text": class_name(owl_class),
                     "children": has_children,
                     "data": {
                         "iri": owl_class.iri,
@@ -754,7 +754,7 @@ async def get_node_data(
 
     result = {
         "iri": owl_class.iri,
-        "label": owl_class.label or "Unnamed Class",
+        "label": class_name(owl_class),
         "definition": owl_class.definition or "No definition available",
         "preferred_label": owl_class.preferred_label,
         "alternative_labels": owl_class.alternative_labels,
@@ -1127,7 +1127,7 @@ async def get_class_details_html(
 
     class_data = {
         "iri": owl_class.iri,
-        "label": owl_class.label or "Unnamed Class",
+        "label": class_name(owl_class),
         "definition": owl_class.definition or "No definition available",
         "preferred_label": owl_class.preferred_label,
         "alternative_labels": owl_class.alternative_labels,
