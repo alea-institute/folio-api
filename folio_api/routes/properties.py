@@ -165,12 +165,12 @@ async def browse_properties(request: Request) -> Response:
         for d_iri in prop.domain:
             cls = folio[d_iri]
             if cls:
-                domain_labels.append(cls.label or d_iri.split("/")[-1])
+                domain_labels.append(class_name(cls))
         range_labels = []
         for r_iri in prop.range:
             cls = folio[r_iri]
             if cls:
-                range_labels.append(cls.label or r_iri.split("/")[-1])
+                range_labels.append(class_name(cls))
 
         root_data.append({
             "prop": prop,

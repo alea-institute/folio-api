@@ -866,7 +866,7 @@ async def get_path_to_node(
     path = [
         {
             "iri": node.iri,
-            "label": node.label or "Unnamed Class",
+            "label": class_name(node),
             "id": node.iri.split("/")[-1] if node.iri.startswith("http") else node.iri,
         }
         for node in _path_from_root(folio, owl_class, entry.root_class_iris)

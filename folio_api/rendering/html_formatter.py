@@ -103,13 +103,16 @@ def get_node_neighbors(
     Returns:
         Tuple[List[Dict], List[Dict]]: Tuple with lists of nodes and edges
     """
+    # Imported here, because folio_api.ontologies reads this package.
+    from folio_api.ontologies import OWL_THING, class_name
+
     nodes = {}
     edges = []
 
     # add self with additional fields
     nodes[owl_class.iri] = {
         "id": owl_class.iri,
-        "label": owl_class.label,
+        "label": class_name(owl_class),
         "description": format_description(owl_class),
         "color": "#000000",
         "relationship": "self",
@@ -122,12 +125,10 @@ def get_node_neighbors(
     # add sub_class_of parents
     for sub_class in owl_class.sub_class_of:
         if folio_graph[sub_class]:
-            # Handle owl:Thing which might not have a label
-            if sub_class == "http://www.w3.org/2002/07/owl#Thing":
-                label = "Thing"
+            label = class_name(folio_graph[sub_class])
+            if sub_class == OWL_THING:
                 description = "The root class in the OWL hierarchy"
             else:
-                label = folio_graph[sub_class].label
                 description = format_description(folio_graph[sub_class])
 
             nodes[sub_class] = {
@@ -325,6 +326,9 @@ def get_property_neighbors(
     Returns:
         Tuple[List[Dict], List[Dict]]: Tuple with lists of nodes and edges
     """
+    # Imported here, because folio_api.ontologies reads this package.
+    from folio_api.ontologies import class_name
+
     nodes = {}
     edges = []
 
@@ -386,7 +390,7 @@ def get_property_neighbors(
         if domain_class:
             nodes[domain_iri] = {
                 "id": domain_iri,
-                "label": domain_class.label or domain_iri.split("/")[-1],
+                "label": class_name(domain_class),
                 "description": format_description(domain_class),
                 "color": "#0D9488",
                 "relationship": "domain",
@@ -402,7 +406,7 @@ def get_property_neighbors(
         if range_class:
             nodes[range_iri] = {
                 "id": range_iri,
-                "label": range_class.label or range_iri.split("/")[-1],
+                "label": class_name(range_class),
                 "description": format_description(range_class),
                 "color": "#EA580C",
                 "relationship": "range",
