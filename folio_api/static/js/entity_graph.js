@@ -194,7 +194,15 @@
       '</div>';
   }
 
-  function showError(entityLabel, onRetry) {
+  // Only an HTTP status proves that the server failed. Anything else, such as a dropped
+  // connection, happened on the way or in the page.
+  function _httpError(response) {
+    var error = new Error('HTTP ' + response.status);
+    error.status = response.status;
+    return error;
+  }
+
+  function showError(entityLabel, onRetry, error) {
     var pane = _pane();
     if (!pane) return;
     clearStates();
@@ -213,7 +221,9 @@
       '</div>';
     var bodyP = pane.querySelector('[role="alert"] p');
     if (bodyP) {
-      bodyP.textContent = 'Couldn’t load graph for ' + safeLabel + '. The server returned an error.';
+      bodyP.textContent = error && error.status
+        ? 'The server returned an error. Please try again.'
+        : 'The graph did not arrive in full. Check your connection and try again.';
     }
     var btn = pane.querySelector('.entity-graph-retry');
     if (btn && typeof onRetry === 'function') {
@@ -225,7 +235,9 @@
   }
 
   // ---------------- Lazy ELK loader ----------------
+  const ELK_URL = '/static/js/vendor/elk.bundled.js';
   let _elkLoadPromise = null;
+  let _elkFailed = false;
   function loadELK() {
     if (typeof window.ELK !== 'undefined') {
       return Promise.resolve(window.ELK);
@@ -233,9 +245,23 @@
     if (_elkLoadPromise) {
       return _elkLoadPromise;
     }
-    _elkLoadPromise = new Promise(function (resolve, reject) {
+    // The browser may keep a bad copy for an hour, so replace it there first. A
+    // copy of the wrong type ends in onerror, as a lost connection does.
+    const ready = _elkFailed
+      ? fetch(ELK_URL, { cache: 'reload' }).then(function (response) { return response.arrayBuffer(); })
+      : Promise.resolve();
+    _elkLoadPromise = ready.then(_addELKScript).catch(function (error) {
+      _elkLoadPromise = null;
+      _elkFailed = true;
+      throw error;
+    });
+    return _elkLoadPromise;
+  }
+
+  function _addELKScript() {
+    return new Promise(function (resolve, reject) {
       const s = document.createElement('script');
-      s.src = '/static/js/vendor/elk.bundled.js';
+      s.src = ELK_URL;
       s.async = true;
       s.onload = function () {
         if (typeof window.ELK === 'undefined') {
@@ -245,12 +271,10 @@
         resolve(window.ELK);
       };
       s.onerror = function () {
-        _elkLoadPromise = null;
-        reject(new Error('Failed to load /static/js/vendor/elk.bundled.js'));
+        reject(new Error('Failed to load ' + ELK_URL));
       };
       document.head.appendChild(s);
     });
-    return _elkLoadPromise;
   }
 
   // ---------------- ELK layout pipeline (Plan 07) ----------------
@@ -1405,7 +1429,7 @@
     try {
       const response = await fetch(url, { headers: { 'Accept': 'application/json' } });
       if (!current()) return null;
-      if (!response.ok) throw new Error('HTTP ' + response.status);
+      if (!response.ok) throw _httpError(response);
       const data = await response.json();
       if (!current()) return null;
       _perfMark('eg:fetch:end');
@@ -1426,7 +1450,7 @@
       if (!current()) return null;
       showError(iri, function () {
         if (generation === graphGeneration) refreshFor(iri, type, true);
-      });
+      }, error);
       throw error;
     }
   }
@@ -1443,7 +1467,7 @@
     try {
       const response = await fetch(url, { headers: { 'Accept': 'application/json' } });
       if (!current()) return null;
-      if (!response.ok) throw new Error('HTTP ' + response.status);
+      if (!response.ok) throw _httpError(response);
       const data = await response.json();
       if (!current()) return null;
       var fetchedChildren = (data && data.children) || [];
