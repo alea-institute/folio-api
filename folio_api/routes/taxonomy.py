@@ -1108,6 +1108,8 @@ async def get_class_details_html(
     parents = []
     if hasattr(owl_class, "sub_class_of") and owl_class.sub_class_of:
         for parent_iri in owl_class.sub_class_of:
+            if parent_iri == OWL_THING:
+                continue  # It has no name, and the tree has no row for it.
             parent = folio[parent_iri]
             if parent:
                 parents.append(

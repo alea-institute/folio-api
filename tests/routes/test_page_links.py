@@ -83,6 +83,23 @@ def test_borrowed_entities_open_in_the_explorer(pages):
     assert pages.get(href).status_code == 200
 
 
+@pytest.mark.parametrize("path", ["/{}/html", "/taxonomy/class-details/{}"])
+@pytest.mark.parametrize("identifier", taxonomy.ROOT_CLASS_IRI_IDS)
+def test_a_top_level_concept_shows_no_unnamed_parent(pages, path, identifier):
+    response = pages.get(path.format(identifier))
+    assert response.status_code == 200
+    assert "Unnamed Class" not in response.text
+    assert [href for href in Links(response.text).hrefs if "owl%23Thing" in href] == []
+    assert "selectNodeByIri('http://www.w3.org/2002/07/owl#Thing')" not in response.text
+
+
+def test_a_concept_still_shows_its_parent(pages):
+    lessor, role = "R8pNPutX0TN6DlEqkyZuxSw", "RCEDL3kMYgjFUEOhOyGp3IE"
+    assert f"/{role}/html" in Links(pages.get(f"/{lessor}/html").text).hrefs
+    assert f"{role}')" in pages.get(f"/taxonomy/class-details/{lessor}").text
+    assert "top-level concept" not in pages.get(f"/{lessor}/html").text
+
+
 def test_folio_entities_open_their_own_page():
     assert entity_href(FOLIO_IRI_BASE + ACTOR_PLAYER) == f"/{ACTOR_PLAYER}/html"
 
