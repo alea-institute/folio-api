@@ -54,8 +54,6 @@ async def search_page(request: Request, q: str = "") -> Response:
             "typeahead_js_source": typeahead_js_path.read_text(encoding="utf-8"),
         },
         status_code=(
-            status.HTTP_200_OK
-            if searched or not query
-            else status.HTTP_400_BAD_REQUEST
+            status.HTTP_200_OK if searched or not query else status.HTTP_400_BAD_REQUEST
         ),
     )

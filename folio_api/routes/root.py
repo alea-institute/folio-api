@@ -15,15 +15,23 @@ from folio_api.models.owl import OWLPropertyEntity
 from folio_api.errors import not_found
 from folio_api.models.answers import LinkedData
 from folio_api.openapi_docs import (
-    ENTITY_NOT_FOUND, JSONLDResponse, MarkdownResponse, XMLResponse, answer,
+    ENTITY_NOT_FOUND,
+    JSONLDResponse,
+    MarkdownResponse,
+    XMLResponse,
+    answer,
 )
 from folio_api.parameters import EntityId
 from folio_api.ontologies import class_name, find_by_trailing_identifier
-from folio_api.rendering import get_node_neighbors, get_property_neighbors, strip_folio_prefix
+from folio_api.rendering import (
+    get_node_neighbors,
+    get_property_neighbors,
+    strip_folio_prefix,
+)
 from folio_api.rendering.owl_xml import class_owl_xml
 
 # The answer of `/R8pNPutX0TN6DlEqkyZuxSw/markdown`, for the documentation
-LESSOR_MARKDOWN = '''# Lessor
+LESSOR_MARKDOWN = """# Lessor
 
 **IRI:** https://folio.openlegalstandard.org/R8pNPutX0TN6DlEqkyZuxSw
 
@@ -70,7 +78,7 @@ A lessor is a person or entity that leases or lets a property to another; a land
 
 **Identifier:** LESR
 
-'''
+"""
 
 # API router
 router = APIRouter(prefix="", tags=["ontology"])
@@ -241,11 +249,7 @@ async def get_class(request: Request, iri: EntityId) -> OWLClass | OWLPropertyEn
     responses={
         status.HTTP_200_OK: {
             "description": "Successfully retrieved class information in Markdown format",
-            "content": {
-                "text/markdown": {
-                    "example": LESSOR_MARKDOWN
-                }
-            },
+            "content": {"text/markdown": {"example": LESSOR_MARKDOWN}},
         },
         status.HTTP_404_NOT_FOUND: {
             "description": "Entity not found",
@@ -460,28 +464,32 @@ async def get_class_xml(request: Request, iri: EntityId) -> Response:
         '<Ontology xmlns="http://www.w3.org/2002/07/owl#"',
         '         xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"',
         '         xmlns:skos="http://www.w3.org/2004/02/skos/core#">',
-        f'  <ObjectProperty IRI={quoteattr(prop.iri)}>',
+        f"  <ObjectProperty IRI={quoteattr(prop.iri)}>",
     ]
     if prop.label:
-        xml_parts.append(f'    <rdfs:label>{escape(prop.label)}</rdfs:label>')
+        xml_parts.append(f"    <rdfs:label>{escape(prop.label)}</rdfs:label>")
     if prop.definition:
-        xml_parts.append(f'    <rdfs:comment>{escape(prop.definition)}</rdfs:comment>')
+        xml_parts.append(f"    <rdfs:comment>{escape(prop.definition)}</rdfs:comment>")
     if prop.preferred_label:
-        xml_parts.append(f"    <skos:prefLabel>{escape(prop.preferred_label)}</skos:prefLabel>")
+        xml_parts.append(
+            f"    <skos:prefLabel>{escape(prop.preferred_label)}</skos:prefLabel>"
+        )
     for name in prop.alternative_labels:
         xml_parts.append(f"    <skos:altLabel>{escape(name)}</skos:altLabel>")
     for example in prop.examples:
         xml_parts.append(f"    <skos:example>{escape(example)}</skos:example>")
     for p_iri in prop.sub_property_of:
-        xml_parts.append(f'    <SubObjectPropertyOf IRI={quoteattr(p_iri)}/>')
+        xml_parts.append(f"    <SubObjectPropertyOf IRI={quoteattr(p_iri)}/>")
     for d_iri in prop.domain:
-        xml_parts.append(f'    <ObjectPropertyDomain IRI={quoteattr(d_iri)}/>')
+        xml_parts.append(f"    <ObjectPropertyDomain IRI={quoteattr(d_iri)}/>")
     for r_iri in prop.range:
-        xml_parts.append(f'    <ObjectPropertyRange IRI={quoteattr(r_iri)}/>')
+        xml_parts.append(f"    <ObjectPropertyRange IRI={quoteattr(r_iri)}/>")
     if prop.inverse_of:
-        xml_parts.append(f'    <InverseObjectProperties IRI={quoteattr(prop.inverse_of)}/>')
-    xml_parts.append('  </ObjectProperty>')
-    xml_parts.append('</Ontology>')
+        xml_parts.append(
+            f"    <InverseObjectProperties IRI={quoteattr(prop.inverse_of)}/>"
+        )
+    xml_parts.append("  </ObjectProperty>")
+    xml_parts.append("</Ontology>")
     return Response(content="\n".join(xml_parts), media_type="application/xml")
 
 
@@ -550,10 +558,14 @@ async def get_class_html(request: Request, iri: EntityId) -> Response:
         for p in folio.object_properties:
             if owl_class.iri in p.domain:
                 # INTERIM: strip_folio_prefix can be removed once FOLIO PR #5 is merged
-                domain_properties.append({"iri": p.iri, "label": strip_folio_prefix(p.label or p.iri)})
+                domain_properties.append(
+                    {"iri": p.iri, "label": strip_folio_prefix(p.label or p.iri)}
+                )
             if owl_class.iri in p.range:
                 # INTERIM: strip_folio_prefix can be removed once FOLIO PR #5 is merged
-                range_properties.append({"iri": p.iri, "label": strip_folio_prefix(p.label or p.iri)})
+                range_properties.append(
+                    {"iri": p.iri, "label": strip_folio_prefix(p.label or p.iri)}
+                )
         domain_properties.sort(key=lambda x: x["label"].lower())
         range_properties.sort(key=lambda x: x["label"].lower())
 
@@ -586,14 +598,23 @@ async def get_class_html(request: Request, iri: EntityId) -> Response:
         parent = folio.get_property(parent_iri)
         if parent:
             # INTERIM: strip_folio_prefix can be removed once FOLIO PR #5 is merged
-            parents.append({"iri": parent.iri, "label": strip_folio_prefix(parent.label or "Unnamed Property")})
+            parents.append(
+                {
+                    "iri": parent.iri,
+                    "label": strip_folio_prefix(parent.label or "Unnamed Property"),
+                }
+            )
     parents.sort(key=lambda x: x["label"].lower())
 
     # Build children list
     from folio_api.routes.properties import _get_child_properties
+
     children_props = _get_child_properties(folio, prop.iri, property_children)
     # INTERIM: strip_folio_prefix can be removed once FOLIO PR #5 is merged
-    children = [{"iri": c.iri, "label": strip_folio_prefix(c.label or "Unnamed Property")} for c in children_props]
+    children = [
+        {"iri": c.iri, "label": strip_folio_prefix(c.label or "Unnamed Property")}
+        for c in children_props
+    ]
 
     # Domain/range classes
     domain_classes = []
@@ -616,7 +637,10 @@ async def get_class_html(request: Request, iri: EntityId) -> Response:
         inv = folio.get_property(prop.inverse_of)
         if inv:
             # INTERIM: strip_folio_prefix can be removed once FOLIO PR #5 is merged
-            inverse_data = {"iri": inv.iri, "label": strip_folio_prefix(inv.label or "Unnamed Property")}
+            inverse_data = {
+                "iri": inv.iri,
+                "label": strip_folio_prefix(inv.label or "Unnamed Property"),
+            }
 
     return request.app.state.templates.TemplateResponse(
         "properties/property_detail.html",

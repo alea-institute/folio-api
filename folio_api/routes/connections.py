@@ -52,9 +52,7 @@ async def find_connections(
         str | None,
         Query(description="Property name or IRI. The `folio:` prefix is optional."),
     ] = None,
-    object: Annotated[
-        str | None, Query(description="Class identifier or IRI")
-    ] = None,
+    object: Annotated[str | None, Query(description="Class identifier or IRI")] = None,
 ) -> JSONResponse:
     """Find semantic connections (triples) for a given subject concept.
 
@@ -86,9 +84,11 @@ async def find_connections(
 
     result = []
     for subj, prop, obj in connections:
-        result.append({
-            "subject": {"iri": subj.iri, "label": subj.label},
-            "property": {"iri": prop.iri, "label": prop.label},
-            "object": {"iri": obj.iri, "label": obj.label},
-        })
+        result.append(
+            {
+                "subject": {"iri": subj.iri, "label": subj.label},
+                "property": {"iri": prop.iri, "label": prop.label},
+                "object": {"iri": obj.iri, "label": obj.label},
+            }
+        )
     return JSONResponse(content=result)

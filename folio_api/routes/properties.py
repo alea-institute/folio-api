@@ -15,15 +15,27 @@ from folio_api.rendering import get_property_neighbors, strip_folio_prefix
 
 from folio_api.errors import not_found
 from folio_api.models.answers import (
-    PropertyNode, PropertySummaryList, TreeLevel, TreePath, TreeSearchResult,
+    PropertyNode,
+    PropertySummaryList,
+    TreeLevel,
+    TreePath,
+    TreeSearchResult,
 )
 from folio_api.openapi_docs import (
-    EXPLORER_REDIRECT, ONTOLOGY_PARAMETER, answer, tree_responses,
+    EXPLORER_REDIRECT,
+    ONTOLOGY_PARAMETER,
+    answer,
+    tree_responses,
 )
 from folio_api.parameters import NodeId, PropertyPath, PropertySearchText
 from folio_api.ontologies import (
-    HIDDEN_ROOT_PROPERTY_IRIS, OntologyEntry, class_name, find_by_trailing_identifier, get_ontology,
-    resolve_property, tree_redirect_url,
+    HIDDEN_ROOT_PROPERTY_IRIS,
+    OntologyEntry,
+    class_name,
+    find_by_trailing_identifier,
+    get_ontology,
+    resolve_property,
+    tree_redirect_url,
 )
 
 # API router
@@ -63,19 +75,30 @@ def _is_root_property(prop: OWLObjectProperty) -> bool:
     """Check if a property is a root (top-level) property."""
     if not prop.sub_property_of:
         return True
-    if len(prop.sub_property_of) == 1 and prop.sub_property_of[0] == OWL_TOP_OBJECT_PROPERTY:
+    if (
+        len(prop.sub_property_of) == 1
+        and prop.sub_property_of[0] == OWL_TOP_OBJECT_PROPERTY
+    ):
         return True
     return False
 
 
-def _get_root_properties(folio: FOLIO, hidden_roots=HIDDEN_ROOT_PROPERTY_IRIS) -> list[OWLObjectProperty]:
+def _get_root_properties(
+    folio: FOLIO, hidden_roots=HIDDEN_ROOT_PROPERTY_IRIS
+) -> list[OWLObjectProperty]:
     """Get all root-level object properties."""
-    roots = [p for p in folio.object_properties if _is_root_property(p) and p.iri not in hidden_roots]
+    roots = [
+        p
+        for p in folio.object_properties
+        if _is_root_property(p) and p.iri not in hidden_roots
+    ]
     roots.sort(key=lambda p: (p.label or p.iri).lower())
     return roots
 
 
-def _is_in_hidden_branch(folio: FOLIO, prop: OWLObjectProperty, hidden_roots=HIDDEN_ROOT_PROPERTY_IRIS) -> bool:
+def _is_in_hidden_branch(
+    folio: FOLIO, prop: OWLObjectProperty, hidden_roots=HIDDEN_ROOT_PROPERTY_IRIS
+) -> bool:
     """Check if a property is itself hidden or is a descendant of a hidden root."""
     if not hidden_roots:
         return False
@@ -97,12 +120,16 @@ def _is_in_hidden_branch(folio: FOLIO, prop: OWLObjectProperty, hidden_roots=HID
     return False
 
 
-def _get_child_properties(folio: FOLIO, parent_iri: str, property_children: dict = None) -> list[OWLObjectProperty]:
+def _get_child_properties(
+    folio: FOLIO, parent_iri: str, property_children: dict = None
+) -> list[OWLObjectProperty]:
     """Get child properties of a given parent IRI."""
     if property_children is not None:
         children = property_children.get(parent_iri, [])
     else:
-        children = [p for p in folio.object_properties if parent_iri in p.sub_property_of]
+        children = [
+            p for p in folio.object_properties if parent_iri in p.sub_property_of
+        ]
     return sorted(children, key=lambda p: (p.label or p.iri).lower())
 
 
@@ -172,14 +199,28 @@ async def browse_properties(request: Request) -> Response:
             if cls:
                 range_labels.append(class_name(cls))
 
-        root_data.append({
-            "prop": prop,
-            "child_count": len(children),
-            "domain_summary": ", ".join(domain_labels[:3]) + ("..." if len(domain_labels) > 3 else "") if domain_labels else "",
-            "range_summary": ", ".join(range_labels[:3]) + ("..." if len(range_labels) > 3 else "") if range_labels else "",
-        })
+        root_data.append(
+            {
+                "prop": prop,
+                "child_count": len(children),
+                "domain_summary": (
+                    ", ".join(domain_labels[:3])
+                    + ("..." if len(domain_labels) > 3 else "")
+                    if domain_labels
+                    else ""
+                ),
+                "range_summary": (
+                    ", ".join(range_labels[:3])
+                    + ("..." if len(range_labels) > 3 else "")
+                    if range_labels
+                    else ""
+                ),
+            }
+        )
 
-    typeahead_js_path = Path(__file__).parent.parent / "static" / "js" / "typeahead_search.js"
+    typeahead_js_path = (
+        Path(__file__).parent.parent / "static" / "js" / "typeahead_search.js"
+    )
     typeahead_js_source = typeahead_js_path.read_text(encoding="utf-8")
 
     return request.app.state.templates.TemplateResponse(
@@ -222,7 +263,8 @@ async def explore_property_tree(request: Request) -> Response:
     openapi_extra=ONTOLOGY_PARAMETER,
 )
 async def get_property_tree_data(
-    request: Request, node_id: NodeId = "#",
+    request: Request,
+    node_id: NodeId = "#",
     entry: OntologyEntry = Depends(get_ontology),
 ) -> JSONResponse:
     """Get hierarchical data for the property tree (lazy-load compatible)."""
@@ -236,34 +278,40 @@ async def get_property_tree_data(
         result = []
         for prop in roots:
             children = _get_child_properties(folio, prop.iri, property_children)
-            result.append({
-                "id": prop.iri,
-                "text": strip_folio_prefix(prop.label or "Unnamed Property"),
-                "children": len(children) > 0,
-                "data": {
-                    "iri": prop.iri,
-                    "definition": prop.definition or "No definition available",
-                    "type": "root_property",
-                },
-            })
+            result.append(
+                {
+                    "id": prop.iri,
+                    "text": strip_folio_prefix(prop.label or "Unnamed Property"),
+                    "children": len(children) > 0,
+                    "data": {
+                        "iri": prop.iri,
+                        "definition": prop.definition or "No definition available",
+                        "type": "root_property",
+                    },
+                }
+            )
         return JSONResponse(content=result)
     else:
         # Return children of a specific property
         prop = resolve_property(entry, node_id)
-        children = _get_child_properties(folio, prop.iri if prop else node_id, property_children)
+        children = _get_child_properties(
+            folio, prop.iri if prop else node_id, property_children
+        )
         result = []
         for child in children:
             grandchildren = _get_child_properties(folio, child.iri, property_children)
-            result.append({
-                "id": child.iri,
-                "text": strip_folio_prefix(child.label or "Unnamed Property"),
-                "children": len(grandchildren) > 0,
-                "data": {
-                    "iri": child.iri,
-                    "definition": child.definition or "No definition available",
-                    "type": "sub_property",
-                },
-            })
+            result.append(
+                {
+                    "id": child.iri,
+                    "text": strip_folio_prefix(child.label or "Unnamed Property"),
+                    "children": len(grandchildren) > 0,
+                    "data": {
+                        "iri": child.iri,
+                        "definition": child.definition or "No definition available",
+                        "type": "sub_property",
+                    },
+                }
+            )
         return JSONResponse(content=result)
 
 
@@ -281,7 +329,8 @@ async def get_property_tree_data(
     openapi_extra=ONTOLOGY_PARAMETER,
 )
 async def get_property_node_data(
-    request: Request, iri: PropertyPath,
+    request: Request,
+    iri: PropertyPath,
     entry: OntologyEntry = Depends(get_ontology),
 ) -> JSONResponse:
     """Get detailed data for a single property node by IRI."""
@@ -302,11 +351,13 @@ async def get_property_node_data(
             continue
         parent = folio.get_property(parent_iri)
         if parent:
-            parents.append({
-                "iri": parent.iri,
-                "label": strip_folio_prefix(parent.label or "Unnamed Property"),
-                "definition": parent.definition or "No definition available",
-            })
+            parents.append(
+                {
+                    "iri": parent.iri,
+                    "label": strip_folio_prefix(parent.label or "Unnamed Property"),
+                    "definition": parent.definition or "No definition available",
+                }
+            )
     parents.sort(key=lambda x: x["label"].lower())
 
     # Build children list
@@ -325,11 +376,13 @@ async def get_property_node_data(
     for d_iri in prop.domain:
         cls = folio[d_iri]
         if cls:
-            domain_classes.append({
-                "iri": cls.iri,
-                "label": class_name(cls),
-                "definition": cls.definition or "No definition available",
-            })
+            domain_classes.append(
+                {
+                    "iri": cls.iri,
+                    "label": class_name(cls),
+                    "definition": cls.definition or "No definition available",
+                }
+            )
     domain_classes.sort(key=lambda x: x["label"].lower())
 
     # Build range classes
@@ -337,11 +390,13 @@ async def get_property_node_data(
     for r_iri in prop.range:
         cls = folio[r_iri]
         if cls:
-            range_classes.append({
-                "iri": cls.iri,
-                "label": class_name(cls),
-                "definition": cls.definition or "No definition available",
-            })
+            range_classes.append(
+                {
+                    "iri": cls.iri,
+                    "label": class_name(cls),
+                    "definition": cls.definition or "No definition available",
+                }
+            )
     range_classes.sort(key=lambda x: x["label"].lower())
 
     # Inverse property
@@ -360,8 +415,14 @@ async def get_property_node_data(
         "label": strip_folio_prefix(prop.label or "Unnamed Property"),
         "definition": prop.definition or "No definition available",
         # INTERIM: strip_folio_prefix on preferred_label and alternative_labels can be removed once FOLIO PR #5 is merged
-        "preferred_label": strip_folio_prefix(prop.preferred_label) if prop.preferred_label else None,
-        "alternative_labels": [strip_folio_prefix(al) for al in prop.alternative_labels] if prop.alternative_labels else [],
+        "preferred_label": (
+            strip_folio_prefix(prop.preferred_label) if prop.preferred_label else None
+        ),
+        "alternative_labels": (
+            [strip_folio_prefix(al) for al in prop.alternative_labels]
+            if prop.alternative_labels
+            else []
+        ),
         "examples": prop.examples,
         "parents": parents,
         "children": children,
@@ -390,7 +451,8 @@ async def get_property_node_data(
     openapi_extra=ONTOLOGY_PARAMETER,
 )
 async def get_property_path(
-    request: Request, iri: PropertyPath,
+    request: Request,
+    iri: PropertyPath,
     entry: OntologyEntry = Depends(get_ontology),
 ) -> JSONResponse:
     """Get the complete path from root to a specific property."""
@@ -404,11 +466,18 @@ async def get_property_path(
     current = prop
     visited = {current.iri}
 
-    path.insert(0, {
-        "iri": current.iri,
-        "label": current.label or "Unnamed Property",
-        "id": current.iri.split("/")[-1] if current.iri.startswith("http") else current.iri,
-    })
+    path.insert(
+        0,
+        {
+            "iri": current.iri,
+            "label": current.label or "Unnamed Property",
+            "id": (
+                current.iri.split("/")[-1]
+                if current.iri.startswith("http")
+                else current.iri
+            ),
+        },
+    )
 
     while current.sub_property_of:
         parent_iri = current.sub_property_of[0]
@@ -418,11 +487,18 @@ async def get_property_path(
         if not parent or parent.iri in visited:
             break
         visited.add(parent.iri)
-        path.insert(0, {
-            "iri": parent.iri,
-            "label": parent.label or "Unnamed Property",
-            "id": parent.iri.split("/")[-1] if parent.iri.startswith("http") else parent.iri,
-        })
+        path.insert(
+            0,
+            {
+                "iri": parent.iri,
+                "label": parent.label or "Unnamed Property",
+                "id": (
+                    parent.iri.split("/")[-1]
+                    if parent.iri.startswith("http")
+                    else parent.iri
+                ),
+            },
+        )
         current = parent
 
     return JSONResponse(content={"path": path})
@@ -442,7 +518,8 @@ async def get_property_path(
     openapi_extra=ONTOLOGY_PARAMETER,
 )
 async def search_property_tree(
-    request: Request, query: PropertySearchText,
+    request: Request,
+    query: PropertySearchText,
     entry: OntologyEntry = Depends(get_ontology),
 ) -> JSONResponse:
     """Search for properties and return a filtered tree structure."""
@@ -495,7 +572,11 @@ async def search_property_tree(
             if query_lower in prop.preferred_label.lower():
                 label_match = True
 
-        if not label_match and prop.definition and query_lower in prop.definition.lower():
+        if (
+            not label_match
+            and prop.definition
+            and query_lower in prop.definition.lower()
+        ):
             label_match = True
 
         if label_match:
@@ -508,12 +589,14 @@ async def search_property_tree(
     matches = []
 
     for prop in search_results:
-        matches.append({
-            "iri": prop.iri,
-            "label": strip_folio_prefix(prop.label or "Unnamed Property"),
-            "definition": prop.definition or "No definition available",
-            "is_match": True,
-        })
+        matches.append(
+            {
+                "iri": prop.iri,
+                "label": strip_folio_prefix(prop.label or "Unnamed Property"),
+                "definition": prop.definition or "No definition available",
+                "is_match": True,
+            }
+        )
     # Follow every visible parent path, processing shared ancestors once.
     included_nodes = seen_iris.copy()
     pending = search_results.copy()
@@ -542,11 +625,19 @@ async def search_property_tree(
             tree["nodes"][node_iri] = {
                 "id": node_iri,
                 "label": strip_folio_prefix(prop.label or "Unnamed Property"),
-                "preferred_label": strip_folio_prefix(prop.preferred_label) if prop.preferred_label else None,
+                "preferred_label": (
+                    strip_folio_prefix(prop.preferred_label)
+                    if prop.preferred_label
+                    else None
+                ),
                 "children": [],
                 "is_match": is_match,
-                "match_field": _get_match_field(prop, query_lower) if is_match else None,
-                "child_count": len(_get_child_properties(folio, prop.iri, property_children)),
+                "match_field": (
+                    _get_match_field(prop, query_lower) if is_match else None
+                ),
+                "child_count": len(
+                    _get_child_properties(folio, prop.iri, property_children)
+                ),
             }
 
     # Build parent-child relationships
@@ -566,7 +657,8 @@ async def search_property_tree(
             tree["root_nodes"].append(node_iri)
 
     tree["hidden_root_count"] = sum(
-        prop.iri not in tree["root_nodes"] for prop in _get_root_properties(folio, entry.hidden_root_property_iris)
+        prop.iri not in tree["root_nodes"]
+        for prop in _get_root_properties(folio, entry.hidden_root_property_iris)
     )
 
     matches.sort(key=lambda x: x["label"].lower())
@@ -577,13 +669,13 @@ async def search_property_tree(
         if children:
             children_sorted = sorted(
                 children,
-                key=lambda c: tree["nodes"].get(c, {}).get("label", "").lower()
+                key=lambda c: tree["nodes"].get(c, {}).get("label", "").lower(),
             )
             tree["nodes"][node_iri]["children"] = children_sorted
 
     tree["root_nodes"] = sorted(
         tree["root_nodes"],
-        key=lambda n: tree["nodes"].get(n, {}).get("label", "").lower()
+        key=lambda n: tree["nodes"].get(n, {}).get("label", "").lower(),
     )
 
     return JSONResponse(content={"matches": matches, "tree": tree})
@@ -598,7 +690,8 @@ async def search_property_tree(
     include_in_schema=False,
 )
 async def get_property_details_html(
-    request: Request, iri: PropertyPath,
+    request: Request,
+    iri: PropertyPath,
     entry: OntologyEntry = Depends(get_ontology),
 ) -> Response:
     """Get rendered HTML for a specific property's details."""
@@ -627,19 +720,25 @@ async def get_property_details_html(
             continue
         parent = folio.get_property(parent_iri)
         if parent:
-            parents.append({
-                "iri": parent.iri,
-                # INTERIM: strip_folio_prefix can be removed once FOLIO PR #5 is merged
-                "label": strip_folio_prefix(parent.label or "Unnamed Property"),
-                "definition": parent.definition or "No definition available",
-            })
+            parents.append(
+                {
+                    "iri": parent.iri,
+                    # INTERIM: strip_folio_prefix can be removed once FOLIO PR #5 is merged
+                    "label": strip_folio_prefix(parent.label or "Unnamed Property"),
+                    "definition": parent.definition or "No definition available",
+                }
+            )
     parents.sort(key=lambda x: x["label"].lower())
 
     # Build children
     children_props = _get_child_properties(folio, prop.iri, property_children)
     children = [
         # INTERIM: strip_folio_prefix can be removed once FOLIO PR #5 is merged
-        {"iri": c.iri, "label": strip_folio_prefix(c.label or "Unnamed Property"), "definition": c.definition or "No definition available"}
+        {
+            "iri": c.iri,
+            "label": strip_folio_prefix(c.label or "Unnamed Property"),
+            "definition": c.definition or "No definition available",
+        }
         for c in children_props
     ]
 
@@ -648,7 +747,13 @@ async def get_property_details_html(
     for d_iri in prop.domain:
         cls = folio[d_iri]
         if cls:
-            domain_classes.append({"iri": cls.iri, "label": class_name(cls), "definition": cls.definition or ""})
+            domain_classes.append(
+                {
+                    "iri": cls.iri,
+                    "label": class_name(cls),
+                    "definition": cls.definition or "",
+                }
+            )
     domain_classes.sort(key=lambda x: x["label"].lower())
 
     # Range classes
@@ -656,7 +761,13 @@ async def get_property_details_html(
     for r_iri in prop.range:
         cls = folio[r_iri]
         if cls:
-            range_classes.append({"iri": cls.iri, "label": class_name(cls), "definition": cls.definition or ""})
+            range_classes.append(
+                {
+                    "iri": cls.iri,
+                    "label": class_name(cls),
+                    "definition": cls.definition or "",
+                }
+            )
     range_classes.sort(key=lambda x: x["label"].lower())
 
     # Inverse
@@ -665,16 +776,25 @@ async def get_property_details_html(
         inv = folio.get_property(prop.inverse_of)
         if inv:
             # INTERIM: strip_folio_prefix can be removed once FOLIO PR #5 is merged
-            inverse_data = {"iri": inv.iri, "label": strip_folio_prefix(inv.label or "Unnamed Property")}
+            inverse_data = {
+                "iri": inv.iri,
+                "label": strip_folio_prefix(inv.label or "Unnamed Property"),
+            }
 
     # INTERIM: strip_folio_prefix calls below can be removed once FOLIO PR #5 is merged
     prop_data = {
         "iri": prop.iri,
         "label": strip_folio_prefix(prop.label or "Unnamed Property"),
         "definition": prop.definition or "No definition available",
-        "preferred_label": strip_folio_prefix(prop.preferred_label) if prop.preferred_label else None,
+        "preferred_label": (
+            strip_folio_prefix(prop.preferred_label) if prop.preferred_label else None
+        ),
         # INTERIM: strip_folio_prefix on alternative_labels can be removed once FOLIO PR #5 is merged
-        "alternative_labels": [strip_folio_prefix(al) for al in prop.alternative_labels] if prop.alternative_labels else [],
+        "alternative_labels": (
+            [strip_folio_prefix(al) for al in prop.alternative_labels]
+            if prop.alternative_labels
+            else []
+        ),
         "examples": prop.examples,
         "parents": parents,
         "children": children,

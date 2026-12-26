@@ -12,7 +12,10 @@ from folio_api.errors import not_found
 from folio_api.models.answers import EntityGraph
 from folio_api.openapi_docs import GRAPH_ENTITY_NOT_FOUND, answer
 from folio_api.ontologies import (
-    canon_status_message, class_name, find_by_trailing_identifier, requested_ontology,
+    canon_status_message,
+    class_name,
+    find_by_trailing_identifier,
+    requested_ontology,
 )
 from folio_api.parameters import EntityPath
 from folio import FOLIO, OWLClass, OWLObjectProperty
@@ -166,18 +169,20 @@ def _walk_entity_graph(folio: FOLIO, entity, etype: str):
     while queue and len(nodes) < _GRAPH_MAX_NODES:
         current = queue.pop(0)
         # Walk all parents (multi-inheritance per folio-mapper image)
-        for parent_iri in (getattr(current, parent_attr, None) or []):
+        for parent_iri in getattr(current, parent_attr, None) or []:
             if parent_iri == terminator:
                 continue
             key = (parent_iri, current.iri, "subClassOf")
             if key in seen_edges:
                 continue
             seen_edges.add(key)
-            edges.append({
-                "source": parent_iri,
-                "target": current.iri,
-                "relationship": "subClassOf",
-            })
+            edges.append(
+                {
+                    "source": parent_iri,
+                    "target": current.iri,
+                    "relationship": "subClassOf",
+                }
+            )
             if parent_iri not in nodes and len(nodes) < _GRAPH_MAX_NODES:
                 parent = get(parent_iri)
                 if parent:
@@ -185,16 +190,18 @@ def _walk_entity_graph(folio: FOLIO, entity, etype: str):
                     queue.append(parent)
         # rdfs:seeAlso (classes only — OWL object properties don't carry it)
         if etype == "class":
-            for related_iri in (getattr(current, "see_also", None) or []):
+            for related_iri in getattr(current, "see_also", None) or []:
                 key = (current.iri, related_iri, "seeAlso")
                 if key in seen_edges:
                     continue
                 seen_edges.add(key)
-                edges.append({
-                    "source": current.iri,
-                    "target": related_iri,
-                    "relationship": "seeAlso",
-                })
+                edges.append(
+                    {
+                        "source": current.iri,
+                        "target": related_iri,
+                        "relationship": "seeAlso",
+                    }
+                )
                 if related_iri not in nodes and len(nodes) < _GRAPH_MAX_NODES:
                     related = get(related_iri)
                     if related:
@@ -347,7 +354,9 @@ async def explore_tree(request: Request) -> Response:
         raise HTTPException(404, "Unknown ontology")
     tree_status = canon_status_message(canon_state) if ontology_key == "canon" else None
 
-    typeahead_js_path = Path(__file__).parent.parent / "static" / "js" / "typeahead_search.js"
+    typeahead_js_path = (
+        Path(__file__).parent.parent / "static" / "js" / "typeahead_search.js"
+    )
     typeahead_js_source = typeahead_js_path.read_text(encoding="utf-8")
 
     return request.app.state.templates.TemplateResponse(

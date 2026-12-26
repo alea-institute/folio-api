@@ -122,7 +122,13 @@ llm_router = APIRouter(
 )
 async def search_prefix(
     request: Request,
-    query: Annotated[str, Query(description="Text to find, 2 to 1,024 characters", json_schema_extra={"example": "landlord"})],
+    query: Annotated[
+        str,
+        Query(
+            description="Text to find, 2 to 1,024 characters",
+            json_schema_extra={"example": "landlord"},
+        ),
+    ],
     limit: int | None = Query(
         None,
         ge=1,
@@ -199,7 +205,6 @@ async def search_prefix(
     prefix_results_title = (
         [] if query == query_title else folio.search_by_prefix(query_title)
     )
-
 
     # Combine prefix results with deduplication
     prefix_results = []
@@ -422,7 +427,8 @@ async def search_llm_area_of_law(
     folio: FOLIO = request.app.state.folio
     return OWLSearchResults(
         results=await folio.search_by_llm(
-            query=query, search_set=unique_classes(folio.get_areas_of_law(max_depth=max_depth))
+            query=query,
+            search_set=unique_classes(folio.get_areas_of_law(max_depth=max_depth)),
         )
     )
 
@@ -439,7 +445,8 @@ async def search_asset_types(
     folio: FOLIO = request.app.state.folio
     return OWLSearchResults(
         results=await folio.search_by_llm(
-            query=query, search_set=unique_classes(folio.get_asset_types(max_depth=max_depth))
+            query=query,
+            search_set=unique_classes(folio.get_asset_types(max_depth=max_depth)),
         )
     )
 
@@ -460,7 +467,9 @@ async def search_communication_modalities(
     return OWLSearchResults(
         results=await folio.search_by_llm(
             query=query,
-            search_set=unique_classes(folio.get_communication_modalities(max_depth=max_depth)),
+            search_set=unique_classes(
+                folio.get_communication_modalities(max_depth=max_depth)
+            ),
         )
     )
 
@@ -478,7 +487,8 @@ async def search_currencies(
     folio: FOLIO = request.app.state.folio
     return OWLSearchResults(
         results=await folio.search_by_llm(
-            query=query, search_set=unique_classes(folio.get_currencies(max_depth=max_depth))
+            query=query,
+            search_set=unique_classes(folio.get_currencies(max_depth=max_depth)),
         )
     )
 
@@ -496,13 +506,16 @@ async def search_data_formats(
     folio: FOLIO = request.app.state.folio
     return OWLSearchResults(
         results=await folio.search_by_llm(
-            query=query, search_set=unique_classes(folio.get_data_formats(max_depth=max_depth))
+            query=query,
+            search_set=unique_classes(folio.get_data_formats(max_depth=max_depth)),
         )
     )
 
 
 # document artifacts
-@llm_router.get("/llm/document-artifacts", tags=["search"], response_model=OWLSearchResults)
+@llm_router.get(
+    "/llm/document-artifacts", tags=["search"], response_model=OWLSearchResults
+)
 async def search_document_artifacts(
     request: Request, query: SearchText, max_depth: BranchDepth = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
@@ -514,13 +527,18 @@ async def search_document_artifacts(
     folio: FOLIO = request.app.state.folio
     return OWLSearchResults(
         results=await folio.search_by_llm(
-            query=query, search_set=unique_classes(folio.get_document_artifacts(max_depth=max_depth))
+            query=query,
+            search_set=unique_classes(
+                folio.get_document_artifacts(max_depth=max_depth)
+            ),
         )
     )
 
 
 # engagement terms
-@llm_router.get("/llm/engagement-terms", tags=["search"], response_model=OWLSearchResults)
+@llm_router.get(
+    "/llm/engagement-terms", tags=["search"], response_model=OWLSearchResults
+)
 async def search_engagement_terms(
     request: Request, query: SearchText, max_depth: BranchDepth = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
@@ -532,7 +550,8 @@ async def search_engagement_terms(
     folio: FOLIO = request.app.state.folio
     return OWLSearchResults(
         results=await folio.search_by_llm(
-            query=query, search_set=unique_classes(folio.get_engagement_terms(max_depth=max_depth))
+            query=query,
+            search_set=unique_classes(folio.get_engagement_terms(max_depth=max_depth)),
         )
     )
 
@@ -550,7 +569,8 @@ async def search_events(
     folio: FOLIO = request.app.state.folio
     return OWLSearchResults(
         results=await folio.search_by_llm(
-            query=query, search_set=unique_classes(folio.get_events(max_depth=max_depth))
+            query=query,
+            search_set=unique_classes(folio.get_events(max_depth=max_depth)),
         )
     )
 
@@ -570,7 +590,10 @@ async def search_governmental_bodies(
     folio: FOLIO = request.app.state.folio
     return OWLSearchResults(
         results=await folio.search_by_llm(
-            query=query, search_set=unique_classes(folio.get_governmental_bodies(max_depth=max_depth))
+            query=query,
+            search_set=unique_classes(
+                folio.get_governmental_bodies(max_depth=max_depth)
+            ),
         )
     )
 
@@ -588,13 +611,16 @@ async def search_industries(
     folio: FOLIO = request.app.state.folio
     return OWLSearchResults(
         results=await folio.search_by_llm(
-            query=query, search_set=unique_classes(folio.get_industries(max_depth=max_depth))
+            query=query,
+            search_set=unique_classes(folio.get_industries(max_depth=max_depth)),
         )
     )
 
 
 # legal authorities
-@llm_router.get("/llm/legal-authorities", tags=["search"], response_model=OWLSearchResults)
+@llm_router.get(
+    "/llm/legal-authorities", tags=["search"], response_model=OWLSearchResults
+)
 async def search_legal_authorities(
     request: Request, query: SearchText, max_depth: BranchDepth = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
@@ -606,7 +632,8 @@ async def search_legal_authorities(
     folio: FOLIO = request.app.state.folio
     return OWLSearchResults(
         results=await folio.search_by_llm(
-            query=query, search_set=unique_classes(folio.get_legal_authorities(max_depth=max_depth))
+            query=query,
+            search_set=unique_classes(folio.get_legal_authorities(max_depth=max_depth)),
         )
     )
 
@@ -624,13 +651,16 @@ async def search_locations(
     folio: FOLIO = request.app.state.folio
     return OWLSearchResults(
         results=await folio.search_by_llm(
-            query=query, search_set=unique_classes(folio.get_locations(max_depth=max_depth))
+            query=query,
+            search_set=unique_classes(folio.get_locations(max_depth=max_depth)),
         )
     )
 
 
 # matter narratives
-@llm_router.get("/llm/matter-narratives", tags=["search"], response_model=OWLSearchResults)
+@llm_router.get(
+    "/llm/matter-narratives", tags=["search"], response_model=OWLSearchResults
+)
 async def search_matter_narratives(
     request: Request, query: SearchText, max_depth: BranchDepth = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
@@ -642,7 +672,8 @@ async def search_matter_narratives(
     folio: FOLIO = request.app.state.folio
     return OWLSearchResults(
         results=await folio.search_by_llm(
-            query=query, search_set=unique_classes(folio.get_matter_narratives(max_depth=max_depth))
+            query=query,
+            search_set=unique_classes(folio.get_matter_narratives(max_depth=max_depth)),
         )
     )
 
@@ -663,7 +694,9 @@ async def search_matter_narrative_formats(
     return OWLSearchResults(
         results=await folio.search_by_llm(
             query=query,
-            search_set=unique_classes(folio.get_matter_narrative_formats(max_depth=max_depth)),
+            search_set=unique_classes(
+                folio.get_matter_narrative_formats(max_depth=max_depth)
+            ),
         )
     )
 
@@ -681,7 +714,8 @@ async def search_objectives(
     folio: FOLIO = request.app.state.folio
     return OWLSearchResults(
         results=await folio.search_by_llm(
-            query=query, search_set=unique_classes(folio.get_objectives(max_depth=max_depth))
+            query=query,
+            search_set=unique_classes(folio.get_objectives(max_depth=max_depth)),
         )
     )
 
@@ -698,7 +732,8 @@ async def search_player_actors(
     folio: FOLIO = request.app.state.folio
     return OWLSearchResults(
         results=await folio.search_by_llm(
-            query=query, search_set=unique_classes(folio.get_player_actors(max_depth=max_depth))
+            query=query,
+            search_set=unique_classes(folio.get_player_actors(max_depth=max_depth)),
         )
     )
 
@@ -719,7 +754,9 @@ async def search_standards_compatibilities(
     return OWLSearchResults(
         results=await folio.search_by_llm(
             query=query,
-            search_set=unique_classes(folio.get_standards_compatibilities(max_depth=max_depth)),
+            search_set=unique_classes(
+                folio.get_standards_compatibilities(max_depth=max_depth)
+            ),
         )
     )
 
@@ -737,13 +774,16 @@ async def search_statuses(
     folio: FOLIO = request.app.state.folio
     return OWLSearchResults(
         results=await folio.search_by_llm(
-            query=query, search_set=unique_classes(folio.get_statuses(max_depth=max_depth))
+            query=query,
+            search_set=unique_classes(folio.get_statuses(max_depth=max_depth)),
         )
     )
 
 
 # system identifiers
-@llm_router.get("/llm/system-identifiers", tags=["search"], response_model=OWLSearchResults)
+@llm_router.get(
+    "/llm/system-identifiers", tags=["search"], response_model=OWLSearchResults
+)
 async def search_system_identifiers(
     request: Request, query: SearchText, max_depth: BranchDepth = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
@@ -755,7 +795,10 @@ async def search_system_identifiers(
     folio: FOLIO = request.app.state.folio
     return OWLSearchResults(
         results=await folio.search_by_llm(
-            query=query, search_set=unique_classes(folio.get_system_identifiers(max_depth=max_depth))
+            query=query,
+            search_set=unique_classes(
+                folio.get_system_identifiers(max_depth=max_depth)
+            ),
         )
     )
 
@@ -828,19 +871,27 @@ async def query_concepts(
     ] = None,
     any_text: Annotated[
         str | None,
-        Query(description="Text in any label, definition, example, note, comment, or description"),
+        Query(
+            description="Text in any label, definition, example, note, comment, or description"
+        ),
     ] = None,
     branch: Annotated[
         str | None,
-        Query(description="Branch to search, such as `AREA_OF_LAW`, or a name from `/taxonomy/branches`, such as `areas_of_law`"),
+        Query(
+            description="Branch to search, such as `AREA_OF_LAW`, or a name from `/taxonomy/branches`, such as `areas_of_law`"
+        ),
     ] = None,
     parent_iri: Annotated[
         str | None,
-        Query(description="Class identifier or IRI. Keeps only the classes below it, at any depth."),
+        Query(
+            description="Class identifier or IRI. Keeps only the classes below it, at any depth."
+        ),
     ] = None,
     has_children: Annotated[
         bool | None,
-        Query(description="`true` keeps classes that have children. `false` keeps those that have none."),
+        Query(
+            description="`true` keeps classes that have children. `false` keeps those that have none."
+        ),
     ] = None,
     deprecated: Annotated[
         bool,
@@ -931,7 +982,9 @@ async def query_properties(
     ] = None,
     has_inverse: Annotated[
         bool | None,
-        Query(description="`true` keeps properties that have an inverse. `false` keeps those that have none."),
+        Query(
+            description="`true` keeps properties that have an inverse. `false` keeps those that have none."
+        ),
     ] = None,
     match_mode: Annotated[
         MatchMode, Query(description=MATCH_MODE_DESCRIPTION)
@@ -1039,13 +1092,22 @@ class ExpandedSearchResults(BaseModel):
 )
 async def search_llm_expanded(
     request: Request,
-    query: Annotated[str, Query(description="Text to find, 2 to 1,024 characters", json_schema_extra={"example": "landlord"})],
+    query: Annotated[
+        str,
+        Query(
+            description="Text to find, 2 to 1,024 characters",
+            json_schema_extra={"example": "landlord"},
+        ),
+    ],
     limit: int = Query(10, ge=1, le=50, description="Maximum number of results"),
     include_definitions: bool = Query(
         True, description="Also search class definitions (at half weight)"
     ),
     max_expansions: int = Query(
-        8, ge=0, le=10, description="Maximum LLM expansions to search (0 = plain label search)"
+        8,
+        ge=0,
+        le=10,
+        description="Maximum LLM expansions to search (0 = plain label search)",
     ),
 ) -> ExpandedSearchResults:
     """
