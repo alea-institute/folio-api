@@ -43,3 +43,25 @@ def test_documented_connections_example_returns_rows(client):
 @pytest.mark.parametrize("block", re.findall(r"```json\n(.*?)```", README, re.S))
 def test_json_blocks_parse(block):
     json.loads(block)
+
+
+@pytest.mark.parametrize(
+    "mode, compose_file, caddy_file",
+    [
+        ("Quick Start", "docker-compose.yml", "docker/Caddyfile"),
+        ("Development Mode", "docker-compose.dev.yml", "docker/Caddyfile.dev"),
+    ],
+)
+def test_local_addresses_have_a_server(mode, compose_file, caddy_file):
+    """A local address needs a published API port, or a Caddy site for localhost."""
+    root = Path(__file__).resolve().parents[1]
+    section = re.search(rf"^### {mode}\n(.*?)^### ", README, re.S | re.M)[1]
+    addresses = re.findall(r"http://localhost(:\d+)?/docs", section)
+    assert addresses
+    for port in addresses:
+        if port:
+            compose = (root / compose_file).read_text(encoding="utf-8")
+            assert f'"${{PORT:-{port[1:]}}}:' in compose
+        else:
+            caddy = (root / caddy_file).read_text(encoding="utf-8")
+            assert re.search(r"^localhost:80 \{", caddy, re.M)
