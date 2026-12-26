@@ -1,6 +1,7 @@
 """Every answer a route gives appears in the OpenAPI document."""
 
 import itertools
+import re
 
 import pytest
 
@@ -115,3 +116,22 @@ def test_the_rate_limit_answer_is_documented(paths):
 
 def test_branch_counts_are_described_as_what_they_are(paths):
     assert "top-level" in paths["/taxonomy/branches"]["get"]["description"]
+
+
+def test_descriptions_are_written_for_readers_of_the_api(started_client, paths):
+    """Python's docstring sections name objects that a caller never sees."""
+    schemas = started_client.get("/openapi.json").json()["components"]["schemas"]
+    texts = {path: methods["get"].get("description") for path, methods in paths.items()}
+    texts |= {name: schema.get("description", "") for name, schema in schemas.items()}
+    leaks = ("Args:", "Returns:", "Attributes:", "FastAPI request object", "Pydantic")
+    assert [name for name, text in texts.items() if any(leak in text for leak in leaks)] == []
+    # Two routes never read the same, so a reader can tell them apart.
+    described = [text for text in (methods["get"]["description"] for methods in paths.values())]
+    assert len(described) == len(set(described))
+
+
+def test_each_branch_has_the_name_that_the_ontology_gives_it(folio, paths):
+    names = {path: re.match(r"(?:List|Find) the classes below (.+?)(?:,| that) ", methods["get"]["description"]) for path, methods in paths.items()}
+    names = {path: found[1] for path, found in names.items() if found}
+    assert len(names) == 39
+    assert {path: name for path, name in names.items() if not folio.get_by_label(name)} == {}
