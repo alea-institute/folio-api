@@ -1,5 +1,6 @@
 """Regression coverage for the test harness's controlled input boundaries."""
 
+import asyncio
 import gzip
 import subprocess
 import sys
@@ -247,3 +248,25 @@ def test_llm_kwargs_must_be_a_mapping(monkeypatch):
     config = make_test_config()
     with pytest.raises(ValueError, match="llm_kwargs"):
         initialize_folio(config["folio"], {**config["llm"], "llm_kwargs": "low"})
+
+
+def test_every_client_of_the_app_shares_one_event_loop(
+    monkeypatch, client, started_client
+):
+    """The rate limiter's locks cannot wake a request that waits on another loop."""
+    from limits.aio.storage import MemoryStorage
+
+    loops = []
+    acquire = MemoryStorage.acquire_entry
+
+    async def recorded(self, *args, **kwargs):
+        loops.append(asyncio.get_running_loop())
+        return await acquire(self, *args, **kwargs)
+
+    monkeypatch.setattr(MemoryStorage, "acquire_entry", recorded)
+    # A separate address leaves the other tests' request budget alone.
+    headers = {"X-Forwarded-For": "198.19.20.1"}
+    for each in (started_client, client, started_client):
+        assert each.get("/search/label?query=a", headers=headers).status_code == 200
+    assert len(loops) >= 3
+    assert len(set(loops)) == 1

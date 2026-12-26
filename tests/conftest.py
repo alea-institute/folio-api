@@ -42,9 +42,16 @@ def _booted_app(started_client):
 
 
 @pytest.fixture
-def client(_booted_app):
-    """Function-scoped TestClient bound to the already-booted app."""
-    return TestClient(_booted_app)
+def client(started_client):
+    """Function-scoped TestClient bound to the already-booted app.
+
+    It shares the started client's event loop, as all requests to a server do. A
+    client with a loop of its own can wait forever for the rate limiter: the lock
+    is an ``asyncio.Lock``, and releasing it on one loop does not wake another.
+    """
+    client = TestClient(started_client.app)
+    client.portal = started_client.portal
+    return client
 
 
 @pytest.fixture(scope="session")
