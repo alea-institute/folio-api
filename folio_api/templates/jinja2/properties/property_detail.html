@@ -1,4 +1,5 @@
 {% extends "layouts/base.html" %}
+{% from "components/download_links.html" import download_links %}
 
 {# INTERIM: strip_folio_prefix usages below can be removed once FOLIO PR #5 is merged #}
 {% block title %}{{ (prop.label or "Unnamed Property")|strip_folio_prefix }} - FOLIO Ontology{% endblock %}
@@ -42,6 +43,17 @@
                     </svg>
                     Browse Classes
                 </a>
+            </div>
+        </div>
+
+        <!-- Divider - only visible on desktop -->
+        <div class="hidden md:block md:mx-4 md:h-8 md:w-px md:bg-gray-200"></div>
+
+        <!-- Download section -->
+        <div class="md:ml-auto">
+            <h3 class="text-[--color-primary] font-medium text-sm mb-2 md:mb-0 md:mr-3 md:inline-block">Download as:</h3>
+            <div class="flex flex-wrap gap-1.5">
+                {{ download_links(prop.iri, (prop.label or "")|strip_folio_prefix) }}
             </div>
         </div>
     </div>
