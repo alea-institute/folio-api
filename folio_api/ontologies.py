@@ -61,6 +61,15 @@ HIDDEN_ROOT_PROPERTY_IRIS = {
 }
 
 
+def class_name(owl_class: OWLClass) -> str:
+    """The class's label, or a name for a class that has none, such as owl:Thing."""
+    if owl_class.label:
+        return owl_class.label
+    if owl_class.iri == OWL_THING:
+        return "owl:Thing"
+    return owl_class.iri.rsplit("/", 1)[-1]
+
+
 @dataclass(frozen=True)
 class OntologyEntry:
     key: OntologyKey

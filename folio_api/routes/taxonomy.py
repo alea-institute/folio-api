@@ -36,6 +36,7 @@ from folio_api.parameters import BranchDepth, EntityPath, NodeId, TreeSearchText
 from folio_api.routes.search import query_length_check
 from folio_api.ontologies import (
     OWL_THING,
+    class_name,
     ROOT_CLASS_IRI_IDS,
     OntologyEntry,
     get_ontology,
@@ -203,7 +204,7 @@ async def get_document_artifact(
 async def get_engagement_terms(
     request: Request, max_depth: BranchDepth = 1
 ) -> OWLClassList:
-    """List the classes below Engagement Terms, down to `max_depth` levels."""
+    """List the classes below Engagement Attributes, down to `max_depth` levels."""
     folio: FOLIO = request.app.state.folio
     return OWLClassList(
         classes=unique_classes(folio.get_engagement_terms(max_depth=max_depth))
@@ -468,7 +469,7 @@ async def get_tree_data(
             result.append(
                 {
                     "id": owl_class.iri,
-                    "text": owl_class.label or "Unnamed Class",
+                    "text": class_name(owl_class),
                     "children": has_children,
                     "data": {
                         "iri": owl_class.iri,
@@ -563,7 +564,7 @@ async def get_node_data(
                 parents.append(
                     {
                         "iri": parent.iri,
-                        "label": parent.label or "Unnamed Class",
+                        "label": class_name(parent),
                         "definition": parent.definition or "No definition available",
                     }
                 )
@@ -625,7 +626,7 @@ async def get_node_data(
 
     result = {
         "iri": owl_class.iri,
-        "label": owl_class.label or "Unnamed Class",
+        "label": class_name(owl_class),
         "definition": owl_class.definition or "No definition available",
         "preferred_label": owl_class.preferred_label,
         "alternative_labels": owl_class.alternative_labels,
@@ -738,7 +739,7 @@ async def get_path_to_node(
     path = [
         {
             "iri": node.iri,
-            "label": node.label or "Unnamed Class",
+            "label": class_name(node),
             "id": node.iri.split("/")[-1] if node.iri.startswith("http") else node.iri,
         }
         for node in _path_from_root(folio, owl_class, entry.root_class_iris)
@@ -1024,7 +1025,7 @@ async def get_class_details_html(
 
     class_data = {
         "iri": owl_class.iri,
-        "label": owl_class.label or "Unnamed Class",
+        "label": class_name(owl_class),
         "definition": owl_class.definition or "No definition available",
         "preferred_label": owl_class.preferred_label,
         "alternative_labels": owl_class.alternative_labels,

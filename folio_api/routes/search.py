@@ -232,7 +232,13 @@ async def search_prefix(
         prefix_results.extend(
             label_index.classes.matches(query, exclude=seen_iris, limit=remaining)
         )
-    property_results = label_index.properties.matches(query, limit=limit)
+    property_results = label_index.properties_by_name(query)[:limit]
+    if limit is None or len(property_results) < limit:
+        property_results += label_index.properties.matches(
+            query,
+            exclude={prop.iri for prop in property_results} or None,
+            limit=None if limit is None else limit - len(property_results),
+        )
 
     # Return 200 OK with results (empty array if no matches)
     return OWLClassList(classes=prefix_results, properties=property_results)
@@ -536,7 +542,7 @@ async def search_document_artifacts(
 async def search_engagement_terms(
     request: Request, query: SearchText, max_depth: BranchDepth = DEFAULT_MAX_DEPTH
 ) -> OWLSearchResults:
-    """Find the classes below Engagement Terms that fit the text, with a score for each, using an LLM."""
+    """Find the classes below Engagement Attributes that fit the text, with a score for each, using an LLM."""
     # check query length
     if not query_length_check(query):
         return OWLSearchResults(results=[])

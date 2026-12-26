@@ -235,7 +235,9 @@
   }
 
   // ---------------- Lazy ELK loader ----------------
+  const ELK_URL = '/static/js/vendor/elk.bundled.js';
   let _elkLoadPromise = null;
+  let _elkFailed = false;
   function loadELK() {
     if (typeof window.ELK !== 'undefined') {
       return Promise.resolve(window.ELK);
@@ -243,25 +245,36 @@
     if (_elkLoadPromise) {
       return _elkLoadPromise;
     }
-    _elkLoadPromise = new Promise(function (resolve, reject) {
+    // The browser may keep a bad copy for an hour, so replace it there first. A
+    // copy of the wrong type ends in onerror, as a lost connection does.
+    const ready = _elkFailed
+      ? fetch(ELK_URL, { cache: 'reload' }).then(function (response) { return response.arrayBuffer(); })
+      : Promise.resolve();
+    _elkLoadPromise = ready.then(_addELKScript).catch(function (error) {
+      _elkLoadPromise = null;
+      _elkFailed = true;
+      throw error;
+    });
+    return _elkLoadPromise;
+  }
+
+  function _addELKScript() {
+    return new Promise(function (resolve, reject) {
       const s = document.createElement('script');
-      s.src = '/static/js/vendor/elk.bundled.js';
+      s.src = ELK_URL;
       s.async = true;
       s.onload = function () {
         if (typeof window.ELK === 'undefined') {
-          _elkLoadPromise = null;
           reject(new Error('elk.bundled.js loaded but window.ELK is undefined'));
           return;
         }
         resolve(window.ELK);
       };
       s.onerror = function () {
-        _elkLoadPromise = null;
-        reject(new Error('Failed to load /static/js/vendor/elk.bundled.js'));
+        reject(new Error('Failed to load ' + ELK_URL));
       };
       document.head.appendChild(s);
     });
-    return _elkLoadPromise;
   }
 
   // ---------------- ELK layout pipeline (Plan 07) ----------------

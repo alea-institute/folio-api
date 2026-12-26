@@ -31,6 +31,7 @@ from folio_api.parameters import NodeId, PropertyPath, PropertySearchText
 from folio_api.ontologies import (
     HIDDEN_ROOT_PROPERTY_IRIS,
     OntologyEntry,
+    class_name,
     find_by_trailing_identifier,
     get_ontology,
     resolve_property,
@@ -191,12 +192,12 @@ async def browse_properties(request: Request) -> Response:
         for d_iri in prop.domain:
             cls = folio[d_iri]
             if cls:
-                domain_labels.append(cls.label or d_iri.split("/")[-1])
+                domain_labels.append(class_name(cls))
         range_labels = []
         for r_iri in prop.range:
             cls = folio[r_iri]
             if cls:
-                range_labels.append(cls.label or r_iri.split("/")[-1])
+                range_labels.append(class_name(cls))
 
         root_data.append(
             {
@@ -378,7 +379,7 @@ async def get_property_node_data(
             domain_classes.append(
                 {
                     "iri": cls.iri,
-                    "label": cls.label or "Unnamed Class",
+                    "label": class_name(cls),
                     "definition": cls.definition or "No definition available",
                 }
             )
@@ -392,7 +393,7 @@ async def get_property_node_data(
             range_classes.append(
                 {
                     "iri": cls.iri,
-                    "label": cls.label or "Unnamed Class",
+                    "label": class_name(cls),
                     "definition": cls.definition or "No definition available",
                 }
             )
@@ -749,7 +750,7 @@ async def get_property_details_html(
             domain_classes.append(
                 {
                     "iri": cls.iri,
-                    "label": cls.label or "Unnamed",
+                    "label": class_name(cls),
                     "definition": cls.definition or "",
                 }
             )
@@ -763,7 +764,7 @@ async def get_property_details_html(
             range_classes.append(
                 {
                     "iri": cls.iri,
-                    "label": cls.label or "Unnamed",
+                    "label": class_name(cls),
                     "definition": cls.definition or "",
                 }
             )

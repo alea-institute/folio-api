@@ -22,12 +22,13 @@ from folio_api.openapi_docs import (
     answer,
 )
 from folio_api.parameters import EntityId
-from folio_api.ontologies import find_by_trailing_identifier
+from folio_api.ontologies import class_name, find_by_trailing_identifier
 from folio_api.rendering import (
     get_node_neighbors,
     get_property_neighbors,
     strip_folio_prefix,
 )
+from folio_api.rendering.owl_xml import class_owl_xml
 
 # The answer of `/R8pNPutX0TN6DlEqkyZuxSw/markdown`, for the documentation
 LESSOR_MARKDOWN = """# Lessor
@@ -274,7 +275,8 @@ async def get_class_markdown(request: Request, iri: EntityId) -> Response:
         )
 
     if entity_type == "class":
-        return Response(content=entity.to_markdown(), media_type="text/markdown")
+        named = entity.model_copy(update={"label": class_name(entity)})
+        return Response(content=named.to_markdown(), media_type="text/markdown")
 
     # Inline markdown for properties (OWLObjectProperty lacks to_markdown())
     prop = entity
@@ -286,18 +288,34 @@ async def get_class_markdown(request: Request, iri: EntityId) -> Response:
     if prop.definition:
         lines.append(f"{prop.definition}")
         lines.append("")
+    if prop.preferred_label or prop.alternative_labels:
+        lines.append("## Labels")
+        lines.append("")
+        if prop.preferred_label:
+            preferred = strip_folio_prefix(prop.preferred_label)
+            lines.append(f"**Preferred Label:** {preferred}")
+            lines.append("")
+        if prop.alternative_labels:
+            lines.append("**Alternative Labels:**")
+            lines.append("")
+            # Many names occur twice, with the prefix and without it.
+            for name in dict.fromkeys(map(strip_folio_prefix, prop.alternative_labels)):
+                lines.append(f"- {name}")
+            lines.append("")
     if prop.examples:
         lines.append("## Examples")
         lines.append("")
         for ex in prop.examples:
             lines.append(f"- {ex}")
         lines.append("")
-    if prop.sub_property_of:
+    # Every top-level property names OWL's own root, which says nothing here.
+    parent_iris = [
+        p_iri for p_iri in prop.sub_property_of if p_iri != OWL_TOP_OBJECT_PROPERTY
+    ]
+    if parent_iris:
         lines.append("## Parent Properties")
         lines.append("")
-        for p_iri in prop.sub_property_of:
-            if p_iri == OWL_TOP_OBJECT_PROPERTY:
-                continue
+        for p_iri in parent_iris:
             p = folio.get_property(p_iri)
             # INTERIM: strip_folio_prefix can be removed once FOLIO PR #5 is merged
             lines.append(f"- {strip_folio_prefix(p.label) if p else p_iri}")
@@ -307,14 +325,14 @@ async def get_class_markdown(request: Request, iri: EntityId) -> Response:
         lines.append("")
         for d_iri in prop.domain:
             cls = folio[d_iri]
-            lines.append(f"- {cls.label if cls else d_iri}")
+            lines.append(f"- {class_name(cls) if cls else d_iri}")
         lines.append("")
     if prop.range:
         lines.append("## Range")
         lines.append("")
         for r_iri in prop.range:
             cls = folio[r_iri]
-            lines.append(f"- {cls.label if cls else r_iri}")
+            lines.append(f"- {class_name(cls) if cls else r_iri}")
         lines.append("")
     if prop.inverse_of:
         inv = folio.get_property(prop.inverse_of)
@@ -373,6 +391,7 @@ async def get_class_jsonld(request: Request, iri: EntityId) -> JSONResponse:
         "@context": {
             "owl": "http://www.w3.org/2002/07/owl#",
             "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+            "skos": "http://www.w3.org/2004/02/skos/core#",
             "folio": "https://folio.openlegalstandard.org/",
             # Without a type, linked-data readers take these IRIs for plain text.
             "rdfs:subPropertyOf": {"@type": "@id"},
@@ -385,6 +404,12 @@ async def get_class_jsonld(request: Request, iri: EntityId) -> JSONResponse:
         "rdfs:label": prop.label,
         "rdfs:comment": prop.definition,
     }
+    if prop.preferred_label:
+        jsonld["skos:prefLabel"] = prop.preferred_label
+    if prop.alternative_labels:
+        jsonld["skos:altLabel"] = prop.alternative_labels
+    if prop.examples:
+        jsonld["skos:example"] = prop.examples
     if prop.sub_property_of:
         jsonld["rdfs:subPropertyOf"] = prop.sub_property_of
     if prop.domain:
@@ -430,20 +455,29 @@ async def get_class_xml(request: Request, iri: EntityId) -> Response:
         return not_found("Entity not found.", "message")
 
     if entity_type == "class":
-        return Response(content=entity.to_owl_xml(), media_type="application/xml")
+        return Response(content=class_owl_xml(entity), media_type="application/xml")
 
     # Inline OWL XML for properties
     prop = entity
     xml_parts = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<Ontology xmlns="http://www.w3.org/2002/07/owl#"',
-        '         xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#">',
+        '         xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"',
+        '         xmlns:skos="http://www.w3.org/2004/02/skos/core#">',
         f"  <ObjectProperty IRI={quoteattr(prop.iri)}>",
     ]
     if prop.label:
         xml_parts.append(f"    <rdfs:label>{escape(prop.label)}</rdfs:label>")
     if prop.definition:
         xml_parts.append(f"    <rdfs:comment>{escape(prop.definition)}</rdfs:comment>")
+    if prop.preferred_label:
+        xml_parts.append(
+            f"    <skos:prefLabel>{escape(prop.preferred_label)}</skos:prefLabel>"
+        )
+    for name in prop.alternative_labels:
+        xml_parts.append(f"    <skos:altLabel>{escape(name)}</skos:altLabel>")
+    for example in prop.examples:
+        xml_parts.append(f"    <skos:example>{escape(example)}</skos:example>")
     for p_iri in prop.sub_property_of:
         xml_parts.append(f"    <SubObjectPropertyOf IRI={quoteattr(p_iri)}/>")
     for d_iri in prop.domain:
@@ -540,6 +574,7 @@ async def get_class_html(request: Request, iri: EntityId) -> Response:
             {
                 "request": request,
                 "owl_class": owl_class,
+                "class_name": class_name(owl_class),
                 "folio_graph": folio,
                 "nodes": nodes,
                 "edges": edges,
@@ -586,14 +621,14 @@ async def get_class_html(request: Request, iri: EntityId) -> Response:
     for d_iri in prop.domain:
         cls = folio[d_iri]
         if cls:
-            domain_classes.append({"iri": cls.iri, "label": cls.label or "Unnamed"})
+            domain_classes.append({"iri": cls.iri, "label": class_name(cls)})
     domain_classes.sort(key=lambda x: x["label"].lower())
 
     range_classes = []
     for r_iri in prop.range:
         cls = folio[r_iri]
         if cls:
-            range_classes.append({"iri": cls.iri, "label": cls.label or "Unnamed"})
+            range_classes.append({"iri": cls.iri, "label": class_name(cls)})
     range_classes.sort(key=lambda x: x["label"].lower())
 
     # Inverse
