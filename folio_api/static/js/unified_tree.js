@@ -1402,14 +1402,21 @@ function setupSearch() {
     }
 }
 
+async function fetchSearchSection(endpoint, query, options = '') {
+    const response = await fetch(ontologyUrl(endpoint + '?query=' + encodeURIComponent(query) + options));
+    if (!response.ok) throw new Error('Search failed');
+    const data = await response.json();
+    if (!Array.isArray(data.matches) || !data.tree) throw new Error('Invalid search results');
+    return data;
+}
+
+// A visitor may know what a concept means but not what it is called: when no name
+// matches, look for the classes whose definitions fit best.
 async function fetchSearch(query) {
-    return Promise.all(Object.values(SECTIONS).map(async cfg => {
-        const response = await fetch(ontologyUrl(cfg.searchEndpoint + '?query=' + encodeURIComponent(query)));
-        if (!response.ok) throw new Error('Search failed');
-        const data = await response.json();
-        if (!Array.isArray(data.matches) || !data.tree) throw new Error('Invalid search results');
-        return data;
-    }));
+    const data = await Promise.all(Object.values(SECTIONS).map(cfg => fetchSearchSection(cfg.searchEndpoint, query)));
+    if (data.some(result => result.matches.length)) return data;
+    const defined = await fetchSearchSection(SECTIONS.class.searchEndpoint, query, '&in_definitions=true');
+    return [{ ...defined, byDefinition: true }, data[1]];
 }
 
 async function recoverNavigationFailure(generation, interruptedRestore, message) {
@@ -1440,7 +1447,11 @@ async function searchUnified(query) {
             historyNotice(`No matches for “${query}”. The full tree is shown.`);
         } else {
             renderSearchResults(query, data);
-            const first = $('.tree-node-highlighted').first();
+            // Definitions come best first, but the tree shows them in its own order.
+            const best = data[0].byDefinition ? data[0].matches[0].iri : null;
+            const first = $('.tree-node-highlighted').filter(function() {
+                return !best || this.dataset.id === best;
+            }).first();
             selectNode(first, false, { generation });
         }
         finishNavigation(generation, 'push', selectionUrl(captureSelection()));
@@ -1460,7 +1471,7 @@ function renderSearchResults(query, [classData, propData]) {
     const totalMatches = classMatches.length + propMatches.length;
 
     // Add filter controls
-    addFilterModeControls(totalMatches, query, classMatches.length, propMatches.length);
+    addFilterModeControls(totalMatches, query, classMatches.length, propMatches.length, classData.byDefinition);
 
     // Render class section
     const classRoot = document.getElementById(SECTIONS.class.rootListId);
@@ -1573,14 +1584,16 @@ function hasMatchDescendant(nodeId, treeData) {
     return false;
 }
 
-function addFilterModeControls(totalCount, query, classCount, propCount) {
+function addFilterModeControls(totalCount, query, classCount, propCount, byDefinition = false) {
     // Show the inline clear (X) button inside the search input
     const clearBtn = document.getElementById('explore-search-clear');
     if (clearBtn) clearBtn.style.display = 'flex';
 
     // Build match-count text
     let detail = totalCount + ' match' + (totalCount !== 1 ? 'es' : '');
-    if (classCount > 0 && propCount > 0) {
+    if (byDefinition) {
+        detail = `No name matches “${query}”. Closest definitions: ${classCount}`;
+    } else if (classCount > 0 && propCount > 0) {
         detail += ' (' + classCount + ' class' + (classCount !== 1 ? 'es' : '') + ', ' + propCount + ' propert' + (propCount !== 1 ? 'ies' : 'y') + ')';
     } else if (classCount > 0) {
         detail += ' in classes';

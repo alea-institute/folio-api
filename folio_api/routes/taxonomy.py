@@ -13,7 +13,7 @@ from starlette.responses import Response, JSONResponse, RedirectResponse
 from fastapi.responses import HTMLResponse
 
 # project
-from folio_api.folio_compat import unique_classes
+from folio_api.folio_compat import classes_by_definition, unique_classes
 from folio_api.models import OWLClassList
 from folio_api.label_index import get_label_index
 from folio_api.rendering import get_node_neighbors, strip_folio_prefix
@@ -26,6 +26,7 @@ from folio_api.openapi_docs import (
     EXPLORER_REDIRECT, ONTOLOGY_PARAMETER, answer, tree_responses,
 )
 from folio_api.parameters import BranchDepth, EntityPath, NodeId, TreeSearchText
+from folio_api.routes.search import query_length_check
 from folio_api.ontologies import (
     OWL_THING, ROOT_CLASS_IRI_IDS, OntologyEntry, get_ontology, resolve_class, tree_redirect_url,
 )
@@ -880,7 +881,8 @@ async def get_path_to_node(
     tags=["taxonomy"],
     response_model=None,
     summary="Search Taxonomy Tree",
-    description="Search for classes and return a filtered tree structure containing only matches and their ancestors",
+    description="Search for classes by name and return a filtered tree structure containing only matches and "
+    "their ancestors. When no name matches, `in_definitions=true` finds the classes whose definitions fit best.",
     status_code=status.HTTP_200_OK,
     responses={
         **answer(TreeSearchResult, "Matches, and the tree that leads to them"),
@@ -890,6 +892,13 @@ async def get_path_to_node(
 )
 async def search_taxonomy_tree(
     request: Request, query: TreeSearchText,
+    in_definitions: Annotated[
+        bool,
+        Query(
+            description="`true` searches definitions instead of names, and finds at most ten "
+            "classes, best first. The text then holds at most 1,024 characters."
+        ),
+    ] = False,
     entry: OntologyEntry = Depends(get_ontology),
 ) -> JSONResponse:
     """
@@ -905,6 +914,7 @@ async def search_taxonomy_tree(
     Args:
         request (Request): FastAPI request object
         query (str): The search query string
+        in_definitions (bool): Whether to search definitions instead of names
 
     Returns:
         JSONResponse: A filtered tree structure containing only matching classes and their ancestors
@@ -919,6 +929,8 @@ async def search_taxonomy_tree(
 
     def _get_match_field(cls, q_lower):
         """Determine which field matched the search query."""
+        if in_definitions:
+            return "definition"
         if cls.label and q_lower in cls.label.lower():
             return "label"
         if cls.alternative_labels:
@@ -929,42 +941,48 @@ async def search_taxonomy_tree(
             return "preferred_label"
         return "label"  # fallback (e.g. prefix match)
 
-    # First, search for matching classes
-    # Reusing exactly the same logic from search endpoint
     search_results = []
     seen_iris = set()
-
-    # First, try to get results with original case
-    prefix_results_original = folio.search_by_prefix(query)
-
-    # Then try with lowercase
     query_lower = query.lower()
-    prefix_results_lower = (
-        [] if query == query_lower else folio.search_by_prefix(query_lower)
-    )
 
-    # Then try with uppercase first letter
-    query_title = query.title()
-    prefix_results_title = (
-        [] if query == query_title else folio.search_by_prefix(query_title)
-    )
+    if in_definitions:
+        if not query_length_check(query):
+            return JSONResponse(content={"matches": [], "tree": {}})
+        search_results = classes_by_definition(folio, query)
+        seen_iris = {owl_class.iri for owl_class in search_results}
+    else:
+        # First, search for matching classes
+        # Reusing exactly the same logic from search endpoint
+        # First, try to get results with original case
+        prefix_results_original = folio.search_by_prefix(query)
 
-    # Add results in order of priority but avoid duplicates
-    for result_list in [
-        prefix_results_original,
-        prefix_results_lower,
-        prefix_results_title,
-    ]:
-        for owl_class in result_list:
-            if owl_class.iri not in seen_iris:
-                seen_iris.add(owl_class.iri)
-                search_results.append(owl_class)
+        # Then try with lowercase
+        prefix_results_lower = (
+            [] if query == query_lower else folio.search_by_prefix(query_lower)
+        )
 
-    # Substring matches in label / alternative labels / preferred label,
-    # via the precomputed index (same predicate as the former inline scan).
-    for owl_class in get_label_index(folio).classes.matches(query, exclude=seen_iris):
-        seen_iris.add(owl_class.iri)
-        search_results.append(owl_class)
+        # Then try with uppercase first letter
+        query_title = query.title()
+        prefix_results_title = (
+            [] if query == query_title else folio.search_by_prefix(query_title)
+        )
+
+        # Add results in order of priority but avoid duplicates
+        for result_list in [
+            prefix_results_original,
+            prefix_results_lower,
+            prefix_results_title,
+        ]:
+            for owl_class in result_list:
+                if owl_class.iri not in seen_iris:
+                    seen_iris.add(owl_class.iri)
+                    search_results.append(owl_class)
+
+        # Substring matches in label / alternative labels / preferred label,
+        # via the precomputed index (same predicate as the former inline scan).
+        for owl_class in get_label_index(folio).classes.matches(query, exclude=seen_iris):
+            seen_iris.add(owl_class.iri)
+            search_results.append(owl_class)
 
     # Process search results
     if not search_results:
@@ -980,7 +998,7 @@ async def search_taxonomy_tree(
             "definition": cls.definition or "No definition available",
             "is_match": True,  # Flag to identify this as a direct search match
         }
-        for cls in sorted(search_results, key=_sort_key)
+        for cls in (search_results if in_definitions else sorted(search_results, key=_sort_key))
     ]
 
     # Follow every parent path, processing shared ancestors once. A wide query

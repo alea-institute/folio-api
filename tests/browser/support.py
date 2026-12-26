@@ -261,7 +261,11 @@ class ExplorerFixtures:
             if path.endswith("/tree/data"):
                 body = fixture.children(query.get("node_id", ["#"])[0], section)
             elif path.endswith("/tree/search"):
-                body = fixture.search(query.get("query", [""])[0], section)
+                text = query.get("query", [""])[0]
+                if "in_definitions" in query:
+                    # "meaning" stands for words that only definitions hold.
+                    text = {"meaning": "beta"}.get(text, "")
+                body = fixture.search(text, section)
             elif "/tree/path/" in path:
                 identity = fixture.resolve(path.split("/tree/path/", 1)[1])
                 chain = [identity]

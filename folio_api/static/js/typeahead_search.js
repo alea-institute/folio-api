@@ -171,7 +171,7 @@
                             </div>
                         `;
                     },
-                    notFound: '<div class="p-3 text-center text-[--color-text-muted]">No results found</div>'
+                    notFound: '<div class="p-3 text-center text-[--color-text-muted]">No name matches. Press Enter to search definitions.</div>'
                 }
             });
     
