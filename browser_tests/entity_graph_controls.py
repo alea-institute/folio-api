@@ -120,14 +120,16 @@ def test_a_faulty_download_does_not_blame_the_server(page, resource, fault):
     expect(page.locator(".graph-node-selected")).to_be_visible()
 
 
-@pytest.fixture
-def damaging_proxy(base_url):
+@pytest.fixture(params=["cut short", "another page"])
+def damaging_proxy(base_url, request):
     """The app, except that the first answer for the layout engine is damaged.
 
     It keeps the app's cache headers. Playwright's own interception turns the
-    browser's cache off, so it cannot show what a reader's browser does.
+    browser's cache off, so it cannot show what a reader's browser does. It also
+    adds the header with which Caddy stops a browser from running another type.
     """
     downloads = []
+    fault = request.param
 
     class Proxy(BaseHTTPRequestHandler):
         def do_GET(self):
@@ -142,11 +144,15 @@ def damaging_proxy(base_url):
                 }
             if self.path.endswith("/elk.bundled.js"):
                 downloads.append(self.path)
-                if len(downloads) == 1:
+                if len(downloads) == 1 and fault == "cut short":
                     body = b"var x = {"
+                elif len(downloads) == 1:
+                    body = b"<!doctype html><title>Sign in</title>"
+                    kept["Content-Type"] = "text/html"
             self.send_response(200)
             for name, value in kept.items():
                 self.send_header(name, value)
+            self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)

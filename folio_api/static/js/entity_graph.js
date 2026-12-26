@@ -237,7 +237,7 @@
   // ---------------- Lazy ELK loader ----------------
   const ELK_URL = '/static/js/vendor/elk.bundled.js';
   let _elkLoadPromise = null;
-  let _elkDamaged = false;
+  let _elkFailed = false;
   function loadELK() {
     if (typeof window.ELK !== 'undefined') {
       return Promise.resolve(window.ELK);
@@ -245,12 +245,14 @@
     if (_elkLoadPromise) {
       return _elkLoadPromise;
     }
-    // The browser may keep a damaged copy for an hour, so replace it there first.
-    const ready = _elkDamaged
+    // The browser may keep a bad copy for an hour, so replace it there first. A
+    // copy of the wrong type ends in onerror, as a lost connection does.
+    const ready = _elkFailed
       ? fetch(ELK_URL, { cache: 'reload' }).then(function (response) { return response.arrayBuffer(); })
       : Promise.resolve();
     _elkLoadPromise = ready.then(_addELKScript).catch(function (error) {
       _elkLoadPromise = null;
+      _elkFailed = true;
       throw error;
     });
     return _elkLoadPromise;
@@ -263,7 +265,6 @@
       s.async = true;
       s.onload = function () {
         if (typeof window.ELK === 'undefined') {
-          _elkDamaged = true;
           reject(new Error('elk.bundled.js loaded but window.ELK is undefined'));
           return;
         }
