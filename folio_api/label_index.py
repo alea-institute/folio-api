@@ -27,7 +27,9 @@ import weakref
 from dataclasses import dataclass
 from typing import Generic, Iterable, Optional, TypeVar
 
-from folio import FOLIO
+from folio import FOLIO, OWLObjectProperty
+
+from folio_api.rendering import strip_folio_prefix
 
 T = TypeVar("T")
 _SEP = "\x00"
@@ -57,6 +59,16 @@ def field_matches(entity, query: str, query_lower: str, query_title: str) -> boo
         if query in field or query_lower in field.lower() or query_title in field:
             return True
     return False
+
+
+def _name_forms(*names: Optional[str]) -> list[str]:
+    """Lowercase names, with and without the ``folio:`` that the pages leave out."""
+    return [
+        unicodedata.normalize("NFC", form).lower()
+        for name in names
+        if name
+        for form in dict.fromkeys((name, strip_folio_prefix(name)))
+    ]
 
 
 @dataclass(frozen=True)
@@ -139,6 +151,31 @@ class LabelIndex:
         self._counts, self._marks = self._describe(folio)
         self.classes = _Haystacks(folio.classes, skip_empty=True)
         self.properties = _Haystacks(folio.object_properties)
+        self._property_names = [
+            (
+                prop,
+                _name_forms(prop.label),
+                _name_forms(*prop.alternative_labels, prop.preferred_label),
+            )
+            for prop in folio.object_properties
+        ]
+
+    def properties_by_name(self, query: str) -> list[OWLObjectProperty]:
+        """Properties with a name that starts with ``query``, as FOLIO ranks classes.
+
+        A property's own name counts before its alternative names, and a shorter name
+        before a longer one. The ontology's order decides the rest.
+        """
+        text = query.lower()
+        ranked = []
+        for prop, own, others in self._property_names:
+            for rank, names in enumerate((own, others)):
+                lengths = [len(name) for name in names if name.startswith(text)]
+                if lengths:
+                    ranked.append((rank, min(lengths), prop))
+                    break
+        ranked.sort(key=operator.itemgetter(0, 1))
+        return [prop for _, _, prop in ranked]
 
     @staticmethod
     def _describe(folio: FOLIO) -> tuple[list[int], list]:
