@@ -247,6 +247,8 @@ def initialize_folio(folio_config: Dict[str, Any], llm_config: Dict[str, Any]) -
         and llm_api_key.endswith("}")
     ):
         llm_api_key = os.getenv(_API_KEY_ENV_VARS.get(llm_engine, "OPENAI_API_KEY"))
+    if llm_engine == "vllm" and not llm_api_key:
+        llm_api_key = "none"  # A vLLM server asks for a key only when it is set to.
     llm_effort = llm_config.get("effort", None)
     llm_tier = llm_config.get("tier", None)
     # Provider parameters passed verbatim to every LLM call, overriding what
