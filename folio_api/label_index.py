@@ -20,6 +20,7 @@ to the per-field check.
 
 from __future__ import annotations
 
+import math
 import operator
 import threading
 import unicodedata
@@ -27,7 +28,9 @@ import weakref
 from dataclasses import dataclass
 from typing import Generic, Iterable, Optional, TypeVar
 
-from folio import FOLIO
+from folio import FOLIO, OWLObjectProperty
+
+from folio_api.rendering import strip_folio_prefix
 
 T = TypeVar("T")
 _SEP = "\x00"
@@ -57,6 +60,21 @@ def field_matches(entity, query: str, query_lower: str, query_title: str) -> boo
         if query in field or query_lower in field.lower() or query_title in field:
             return True
     return False
+
+
+def _lowered(names: Iterable[Optional[str]]) -> list[str]:
+    return [unicodedata.normalize("NFC", name).lower() for name in names if name]
+
+
+def _ranked_names(prop: OWLObjectProperty) -> list[list[str]]:
+    """Lowercase names: its own, the alternative ones, then both with ``folio:``.
+
+    The pages leave that prefix out. It counts last, or "fo" would find ``folio:or``
+    before a name that a reader sees start with "fo".
+    """
+    own, others = [prop.label], [*prop.alternative_labels, prop.preferred_label]
+    shown = [[strip_folio_prefix(n) for n in names if n] for names in (own, others)]
+    return [_lowered(names) for names in (*shown, own, others)]
 
 
 @dataclass(frozen=True)
@@ -139,6 +157,38 @@ class LabelIndex:
         self._counts, self._marks = self._describe(folio)
         self.classes = _Haystacks(folio.classes, skip_empty=True)
         self.properties = _Haystacks(folio.object_properties)
+        self._property_names = [
+            (prop, _ranked_names(prop)) for prop in folio.object_properties
+        ]
+
+    def properties_by_name(self, query: str) -> list[OWLObjectProperty]:
+        """Properties with a name that starts with ``query``, as FOLIO ranks classes.
+
+        A property's own name counts before its alternative names, and a shorter name
+        before a longer one. The ontology's order decides the rest.
+
+        A text such as "fo" also fits the prefix ``folio:`` that the pages leave out.
+        For it, the names in which a reader sees the text come before those that have
+        it in the prefix only.
+        """
+        text = query.lower()
+        fits_the_prefix = "folio".startswith(text)
+        ranked = []
+        for prop, groups in self._property_names:
+            starts = [
+                (rank, len(name))
+                for rank, names in enumerate(groups)
+                for name in names
+                if name.startswith(text)
+            ]
+            best = min(starts, default=None)
+            if fits_the_prefix and (best is None or best[0] > 1):
+                if any(text in name for names in groups[:2] for name in names):
+                    best = (1, math.inf)
+            if best:
+                ranked.append((*best, prop))
+        ranked.sort(key=operator.itemgetter(0, 1))
+        return [prop for _, _, prop in ranked]
 
     @staticmethod
     def _describe(folio: FOLIO) -> tuple[list[int], list]:
